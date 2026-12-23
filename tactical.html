@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training F03 · Tactical · Meridian</title>
+<link rel="stylesheet" href="design-system/tokens.css">
+<link rel="stylesheet" href="design-system/components.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="corners.css?v=126">
+<link rel="stylesheet" href="app.css?v=126">
+<link rel="stylesheet" href="tactical.css?v=1">
+<script src="design-system/format.js"></script>
+<script src="design-system/overlay.js"></script>
+<script src="design-system/toast.js"></script>
+<script src="design-system/dropdown.js"></script>
+<script src="demo-data.js?v=126"></script>
+<script src="data.js?v=126"></script>
+<script src="common.js?v=126"></script>
+<script src="tactical-players.js?v=1"></script>
+<script src="tactical-data.js?v=1"></script>
+<script src="tactical-maps.js?v=1"></script>
+<script src="tactical-draw.js?v=1"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="side-logo"><span class="wordmark" role="img" aria-label="Meridian">MERIDIAN</span></div>
+    <nav class="side-nav">
+      <a class="nav-item" href="index.html" id="navSessions"><i class="ph ph-calendar-dots"></i>Sessions</a>
+      <a class="nav-item active" href="tactical.html" id="navTactical" aria-current="page"><i class="ph-fill ph-strategy"></i>Tactical</a>
+      <a class="nav-item" href="gym/index.html"><i class="ph ph-barbell"></i>Gym</a>
+      <a class="nav-item" href="players.html"><i class="ph ph-user"></i>Players</a>
+    </nav>
+    <div class="side-foot">
+      <div class="side-user"><span class="avatar">C</span>Coaching staff</div>
+    </div>
+  </aside>
+
+  <main class="page tac">
+    <header class="app-header titled">
+      <h1 class="ph-title" id="pageTitle">Training F03</h1>
+      <div class="dropdown" id="sessionPick" data-align="right">
+        <button class="dd-btn wide" type="button"><span class="dd-value">Training F03</span><i class="ph ph-caret-down dd-caret"></i></button>
+        <div class="dd-menu"></div>
+      </div>
+    </header>
+    <div class="page-head"><span class="ph-sub" id="pageSub"></span></div>
+
+    <section class="page-section" id="sessionLine" aria-label="How the session ran"></section>
+
+    <!-- one selector for the whole page: the overview, a drill, or scanning (?drill=) -->
+    <div class="tac-bar" id="tacBar"><div class="segment" id="drillSeg" role="group" aria-label="Choose the overview, a drill or scanning"></div></div>
+    <div class="tac-sub" id="tacSub"></div>
+    <div id="tacMain"></div>
+  </main>
+</div>
+
+<script src="tactical.js?v=1"></script>
+</body>
+</html>
