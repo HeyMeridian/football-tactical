@@ -92,19 +92,22 @@ window.BioUI = (function () {
   /* The whole session on one line: every drill to scale, with the breaks between them. The ONE source for the top of Sessions, a player's All drills
      and each drill page. mine = the drills that were taken part in (the others are greyed out), on = the drill to highlight, said = the words on the right.
      The gaps say "break", since what was done in them is not recorded. Blocks and buttons carry data-drill: the page decides what a click opens */
+  var DRILL_ICON = { D1: 'person-simple-run', D2: 'users-three', D3: 'soccer-ball', D4: 'arrow-bend-up-right' };
+  function mins(name, n) { return '<span class="ds-min">' + name + ' <b>' + n + ' min</b></span>'; }
   function sessionLine(mine, on, said) {
-    var all = B.session.elapsed, D = B.drills, end = function (x) { return x.start + x.min; }, pc = function (v) { return (100 * v / all).toFixed(3) + '%'; };
+    var D = B.drills, end = function (x) { return x.start + x.min; }, cols = [];
     var line = D.map(function (x, q) {
-      var at = 'style="left:' + pc(x.start) + ';width:' + pc(x.min) + '"', txt = '<b>' + (x.id === 'D1' ? x.name : x.short) + '</b><span>' + x.start + '–' + end(x) + '</span>', nx = D[q + 1];
-      return (x === on ? '<span class="ds-seg on" aria-current="true" ' + at + '>' + txt + '</span>' : mine.indexOf(x) > -1 ? '<button class="ds-seg" type="button" data-drill="' + x.id + '" aria-label="Open ' + x.name + ', minute ' + x.start + ' to ' + end(x) + '" ' + at + '>' + txt + '</button>' : '<span class="ds-seg off" data-tip="Did not take part" ' + at + '>' + txt + '</span>') +
-        (nx ? '<span class="ds-gap" style="left:' + pc(end(x)) + ';width:' + pc(nx.start - end(x)) + '"><i>' + (nx.start - end(x)) + ' min</i></span>' : '');
+      var nx = D[q + 1], rest = nx ? nx.start - end(x) : 0, open = x !== on && mine.indexOf(x) > -1, tag = open ? 'button' : 'span';
+      cols.push('minmax(0,' + x.min + 'fr)'); if (rest > 0) cols.push('max-content');
+      return '<' + tag + ' class="ds-seg' + (x === on ? ' on" aria-current="true"' : open ? '" type="button" data-drill="' + x.id + '" aria-label="Open ' + x.name + ', minute ' + x.start + ' to ' + end(x) + '"' : ' off" data-tip="Did not take part"') + '><i class="ph ph-' + (DRILL_ICON[x.id] || 'soccer-ball') + '" aria-hidden="true"></i><span><b>' + (x.id === 'D1' ? x.name : x.short) + '</b>' + x.start + '–' + end(x) + ' min</span></' + tag + '>' +
+        (rest > 0 ? '<span class="ds-gap"><span>Break</span>' + rest + ' min</span>' : '');
     }).join('');
-    return '<div class="ds-top"><span class="eyebrow">The session, ' + all + ' min</span>' + (said ? '<p>' + said + '</p>' : '') + '</div><div class="ds-line">' + line + '</div>';
+    return '<div class="ds-top"><h3>The session</h3><p>' + (said || mins('Total', B.session.elapsed)) + '</p></div><div class="ds-line" style="grid-template-columns:' + cols.join(' ') + '">' + line + '</div>';
   }
-  /* the same line as a card of its own, before any drill is chosen */
-  function sessionCard(mine, said) {                                    // said: other words on the right, when everyone took part
-    var D = B.drills, gaps = D.slice(1).map(function (x, i) { return x.start - D[i].start - D[i].min; }).filter(function (g) { return g > 0; }), missed = D.filter(function (d) { return mine.indexOf(d) < 0; });
-    return '<div class="card ds">' + sessionLine(mine, null, missed.length ? 'Not in ' + missed.map(function (d) { return d.name; }).join(' or ') : said || gaps.length + ' breaks, ' + gaps.reduce(function (a, b) { return a + b; }, 0) + ' min in all') + '</div>';
+  /* the same line as a card of its own, before any drill is chosen. On the right: the minutes, or the drills that were missed */
+  function sessionCard(mine) {
+    var S = B.session, missed = B.drills.filter(function (d) { return mine.indexOf(d) < 0; });
+    return '<div class="card ds">' + sessionLine(mine, null, missed.length ? 'Not in ' + missed.map(function (d) { return d.name; }).join(' or ') : mins('Total', S.elapsed) + mins('Drills', S.minutes) + mins('Breaks', S.elapsed - S.minutes)) + '</div>';
   }
 
   /* Range bar (NEW COMPONENT in app.css): band = normal range, dot = value */

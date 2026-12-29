@@ -12,11 +12,365 @@
 <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
-  <script type="module" crossorigin src="./assets/index-xeJwVD1a.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-ClwsROKO.css">
+  <script type="module" crossorigin src="./assets/index-DpQzUAVf.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BqpqT_0L.css">
   <link rel="stylesheet" href="../corners.css">
+  <style>/* Blue text CTAs in the one Figma blue, as in ../app.css (--cta-text). Hover keeps the lighter --accent-ink */
+  :root{--cta-text:#27B7FF}
+  .segment .tab:not(.active){font-weight:var(--weight-medium);letter-spacing:.1px}
+  /* the soft white for text, as in ../app.css */
+  :root{--text-strong:#DCDCDF;--text:#D6D6D9;--text-highlight:#D6D6D9;--text-button:#D6D6D9}
+  .link,.daystrip .ds-today,.dp-today,.toast .t-act,.filter-bar .fb-clear{color:var(--cta-text)}
+  /* every hover on a surface (cards, rows, cells, options) in the one colour, as in ../app.css */
+  :root{--state-hover:#181818;--state-hover-subtle:#181818;--state-selected:#1D1D1D}
+  .list-row:hover,.dd-opt:hover,.dd-opt:focus-visible,.dd-btn.plain:hover,.dropdown.open .dd-btn.plain,.dp-trigger:hover,.datepicker.open .dp-trigger,.dp-arrow:hover,.dp-cell:not(.sel):hover,.day:not(.sel):hover,.daystrip .ds-arrow:hover,.daystrip .ds-today:hover,.side-user:hover,
+  .pg-gym .gd-set.clickable:hover,.pg-gym .gx-cell:hover,.pg-gym .rp-item:hover{background:var(--state-hover)}
+  /* the chosen day has nothing left to click: no hover, in the strip or in the calendar */
+  .day.sel{cursor:default}.dp-cell.sel{cursor:default}.dp-cell.sel:hover{background:var(--accent)}
+  /* a grey box inside a card: one step lighter than the box, as --box-hover in ../app.css */
+  .pg-gym .gq-row:hover,.pm-card:hover,.pg-gym .rp-dec .vd-opt:not(.on):hover{background:#202020}
+  /* Coach's decision: planned beside observed, then the choices, every one 60 high; if a line of text has to wrap, all of them grow together. A ring says "choose one"; blue only marks the choice */
+  .pg-gym .rp-pair{gap:0;padding:var(--space-4) 0;border:solid var(--separator);border-width:1px 0}
+  .pg-gym .rp-pair > div + div{padding-left:var(--space-5);border-left:1px solid var(--separator)}
+  .pg-gym .rp-pair .eyebrow{display:block;font-size:var(--text-base);font-weight:var(--weight-regular);line-height:20px;letter-spacing:0;text-transform:none;color:var(--text-soft)}
+  .pg-gym .rp-pair .rp-num{margin-top:var(--space-1);font-size:var(--text-lg);font-weight:var(--weight-medium);line-height:24px}
+  .pg-gym .rp-dec .verdict{display:grid;grid-auto-rows:1fr}
+  .pg-gym .rp-dec .vd-opt{box-sizing:border-box;min-height:60px;padding:9px var(--space-4) 9px 9px}     /* the 40 icon sits 10 from the top, bottom and left, border included */
+  .pg-gym .rp-dec .vd-opt .row-title{line-height:20px}
+  .pg-gym .rp-dec .vd-opt .row-sub{line-height:15px}
+  .pg-gym .rp-dec .vd-opt .grow{gap:1px}
+  .pg-gym .rp-dec .vd-opt::after{content:"";flex:none;box-sizing:border-box;width:18px;height:18px;border:1.5px solid #55555C;border-radius:50%;corner-shape:round;transition:border var(--dur-fast) var(--ease)}
+  .pg-gym .rp-dec .vd-opt:hover::after{border-color:var(--text-muted)}
+  .pg-gym .rp-dec .vd-opt.on::after{border:5px solid var(--accent);background:var(--text-strong)}
+  .pg-gym .rp-dec .vd-opt .row-title{font-weight:var(--weight-medium)}
+  .pg-gym .rp-dec .vd-ic{width:40px;height:40px;background:var(--ink-700)}
+  .pg-gym .rp-dec .vd-opt.on .vd-ic{background:var(--ink-700);color:var(--text-strong)}
+  .pg-gym .rp-dec .rp-save:disabled:not(.loading){opacity:1;border-color:transparent;background:var(--ink-700);color:var(--text-soft)}
+  /* correcting: the two fields side by side, so the card stays about as tall as the video */
+  /* Undo names the exercise it goes back to, so it can be long: as wide as Save, and it wraps rather than leave the card */
+  .pg-gym .rp-dec .rp-undo{align-self:stretch;justify-content:flex-start;gap:10px;height:auto;min-height:34px;padding-block:8px;line-height:16px;white-space:normal;text-align:left}
+  .pg-gym .rp-dec .rp-undo i{flex:none}
+  .pg-gym .rp-dec:has(.rp-form){gap:14px}
+  .pg-gym .rp-dec .rp-form{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--space-3)}
+  /* a name longer than its field ends in dots. The browser drops them while you type, so the script below says when to draw them (data-more) */
+  .pg-gym .rp-form .input{text-overflow:ellipsis}
+  .pg-gym .rp-form .form-field{position:relative}
+  .pg-gym .rp-form .form-field[data-more]:has(.input:focus)::after{content:"…";position:absolute;top:var(--more-top);right:37px;width:18px;height:20px;transform:translateY(-50%);text-align:right;font-size:var(--text-sm);line-height:20px;color:var(--text);background:linear-gradient(90deg,transparent,var(--bg-elevated) 6px);pointer-events:none}
+  /* the exercise list: the dashboard's own menu in place of the browser's, built by the script below */
+  .pg-gym #rp-ex{padding-right:36px}
+  .pg-gym .ex-arrow{position:absolute;top:var(--more-top);right:1px;transform:translateY(-50%);display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;background:none;color:var(--text-soft);cursor:pointer}
+  .pg-gym .ex-arrow:hover,.pg-gym [data-open] > .ex-arrow{color:var(--text)}
+  .pg-gym .ex-arrow .ph{font-size:var(--icon-sm);transition:transform var(--dur-fast) var(--ease)}
+  .pg-gym [data-open] > .ex-arrow .ph{transform:rotate(180deg)}
+  .pg-gym .ex-menu .dd-opt.at{background:#1D1D1D}
+  .pg-gym .ex-menu .dd-opt.on.at{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+  /* every number field: a large minus and plus, as tall as the field, in place of the browser's tiny arrows. The script places them */
+  #rp-reps.input,.input.ae-num[type=number]{padding:0 37px;text-align:center;appearance:textfield;-moz-appearance:textfield}
+  .input.ae-num[type=number]{width:108px}
+  :has(> .ae-num[type=number]){position:relative}
+  :is(#rp-reps,.ae-num)::-webkit-inner-spin-button,:is(#rp-reps,.ae-num)::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  .rep-pm{position:absolute;display:grid;place-items:center;width:36px;padding:0;border:0;border-radius:var(--radius-md) 0 0 var(--radius-md);background:none;color:var(--text-muted);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .rep-pm.more{border-radius:0 var(--radius-md) var(--radius-md) 0}
+  .rep-pm .ph{font-size:16px}
+  .rep-pm:hover{background:rgba(255,255,255,.06);color:var(--text)}
+  .rep-pm:active{background:rgba(255,255,255,.1)}
+  .rep-pm:disabled{background:none;color:var(--text-muted);opacity:.35;cursor:default}
+  /* the count and attendance windows: each set or exercise gets its own band, with a line between */
+  dialog:has(.attest-list) .dlg-head{padding-bottom:var(--space-3)}
+  dialog:has(.attest-list) .dlg-body{padding-top:var(--space-3)}
+  .attest-list > .attest-row{min-height:68px;padding:var(--space-3) 0;box-sizing:border-box;border-bottom:1px solid var(--separator)}
+  .attest-list > .attest-row:first-child{border-top:1px solid var(--separator)}
+  .attest-list > .attest-row:last-child{border-bottom:0;margin-bottom:calc(-1*var(--space-3))}
+  .attest-row .row-title{line-height:20px}
+  .attest-row .row-sub{margin-top:var(--space-1);line-height:18px}
+  .attest-ex{padding:var(--space-4) 0}
+  .attest-ex:first-child{border-top:1px solid var(--separator)}
+  .attest-sets{margin-top:var(--space-2)}
+  /* session overview, the two counts: what is left at the top right, the count in words, and a bar that shows it. The script adds the bar and the words */
+  .pg-gym .gov-stat[data-of]{display:grid;grid-template:auto 1fr auto / auto minmax(0,1fr);align-items:baseline;gap:var(--space-2) var(--space-4)}
+  .pg-gym .gov-stat[data-of] > .gov-k{font-size:16px;font-weight:var(--weight-medium);line-height:24px;color:var(--text)}
+  .pg-gym .gov-stat[data-of] > .gkpi-num{grid-area:2/1/auto/-1;align-self:start;font-size:var(--text-2xl);font-weight:var(--weight-medium);line-height:32px;color:var(--text-strong)}
+  .pg-gym .gov-stat[data-of] > .gkpi-num .soft{font-size:0}
+  .pg-gym .gov-stat[data-of] > .gkpi-num .soft::after{content:attr(data-of);margin-left:var(--space-2);font-size:var(--text-base);font-weight:var(--weight-regular);color:var(--text-soft)}
+  .pg-gym .gov-stat[data-of] > .progress{display:none}
+  .pg-gym .gov-stat[data-of] > :is(.gst-note,.row-sub){grid-area:1/2;font-size:var(--text-sm);line-height:20px;text-align:right;color:var(--text-muted)}
+  .pg-gym .gov-stat[data-of] > :is(.gst-note,.row-sub)::before{content:"";display:inline-block;width:8px;height:8px;margin-right:var(--space-2);border-radius:50%;corner-shape:round;background:var(--gs,var(--status-plan))}
+  .gs-bar{grid-column:1/-1;display:flex;gap:3px;height:7px;margin-top:6px}
+  .gs-bar i{flex:1 1 0;min-width:2px;border-radius:2px;corner-shape:round;background:#45454A}
+  .gs-bar .in{background:var(--status-plan)}
+  .gs-bar .rest{min-width:8px;background:var(--gs)}
+  /* one exercise's sets: the player and the count, what to look at, then a box a set. In each box one block a rep, green done, amber cut short, red to check */
+  .pg-gym .gd .gd-top > div{display:flex;flex-direction:column-reverse;gap:2px;min-width:0}
+  .pg-gym .gd h3.gd-name{margin:0;font-weight:var(--weight-medium);line-height:24px}
+  .pg-gym .gd .eyebrow{font-size:var(--text-base);font-weight:var(--weight-regular);line-height:20px;letter-spacing:0;text-transform:none;color:var(--text-soft)}
+  .pg-gym .gd .gd-top .icon-btn{flex:none;margin:-6px -8px 0 0}
+  .pg-gym .gd .gd-say{margin-top:var(--space-5);line-height:32px;color:var(--text-soft)}
+  .pg-gym .gd .gd-say b{margin-right:var(--space-1);font-size:var(--text-2xl);font-weight:var(--weight-medium)}
+  .pg-gym .gd .gd-why{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:var(--space-3);box-sizing:border-box;width:100%;margin-top:var(--space-4);padding:var(--space-4) 0 0;border-top:1px solid var(--separator);line-height:20px}
+  .pg-gym .gd .gd-why::before{content:"\e32a";display:grid;place-items:center;align-self:start;width:36px;height:36px;border-radius:var(--radius-sm);background:var(--icon-tile,#1C1C1E);font-family:"Phosphor";font-size:18px;line-height:1;color:var(--status-partial)}
+  .pg-gym .gd:has(.gd-val.review) .gd-why::before{content:"\e3e8";color:var(--status-review)}
+  .pg-gym .gd .gd-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:var(--space-2);margin:var(--space-5) 0}
+  .pg-gym .gd .gd-list[data-pairs]{grid-template-columns:repeat(2,minmax(0,1fr))}     /* left beside right, or four sets as two and two */
+  .pg-gym .gd .gd-list > .eyebrow{grid-column:1/-1;margin:0;font-size:var(--text-sm)}
+  .pg-gym .gd .gd-set{display:grid;grid-template-columns:minmax(0,1fr);gap:0;min-height:0;margin:0;padding:10px var(--space-3) var(--space-3);border-radius:var(--radius-md);background:var(--bg-box);font-size:var(--text-sm);line-height:18px;color:var(--text-soft)}
+  .pg-gym .gd div.gd-set{background:none;box-shadow:inset 0 0 0 1px var(--separator)}     /* no video to open: an outline, not a button */
+  .pg-gym .gd button.gd-set:hover{background:#202020}
+  .pg-gym .gd .gd-set.flag:has(.review){background:color-mix(in srgb,var(--status-review) 12%,var(--bg-surface))}
+  .pg-gym .gd .gd-set.flag:has(.partial,.notstarted){background:color-mix(in srgb,var(--status-partial) 12%,var(--bg-surface))}
+  .pg-gym .gd button.gd-set.flag:has(.review):hover{background:color-mix(in srgb,var(--status-review) 18%,var(--bg-surface))}
+  .pg-gym .gd button.gd-set.flag:has(.partial,.notstarted):hover{background:color-mix(in srgb,var(--status-partial) 18%,var(--bg-surface))}
+  .pg-gym .gd .gd-val{font-size:var(--text-md);font-weight:var(--weight-medium);line-height:22px;text-align:left;white-space:nowrap}
+  .pg-gym .gd .gd-track{order:1;height:2px;margin-top:10px;background:none}
+  .pg-gym .gd .gd-track:has(.gd-reps) .gd-fill{display:none}
+  .gd-reps{display:flex;gap:2px;height:100%}
+  .gd-reps i{flex:1 1 0;min-width:2px;border-radius:1px;corner-shape:round;background:#3A3A3E}
+  .gd-reps .in{background:var(--status-plan)}
+  .gd-reps.partial .in{background:var(--status-partial)}
+  .gd-reps.review i{background:color-mix(in srgb,var(--status-review) 45%,transparent)}
+  .pg-gym .gd > .btn{width:100%;height:var(--control-h);font-size:var(--text-sm)}
+  /* exercise checks beside an open set card: the table was 620 at least, wider than its card on a small screen, which cut off Sets */
+  @container (width<=690px){
+    .pg-gym .gp-table{min-width:570px}
+    .pg-gym .gp-table .gp-pl{width:114px}
+    .pg-gym .gp-table thead th:not(.gp-pl,.gp-sum){padding-right:0}
+    .pg-gym .gp-table .gp-sum{padding-left:0}
+  }
+  /* back to the session: the arrow is a square button as Previous / Next set (.icon-btn) but smaller, 34, the session's name beside it. All of it is the link */
+  .pg-gym .page-head > .back{gap:10px;max-width:100%;margin-bottom:var(--space-3);border-radius:var(--radius-md);color:var(--text-muted);transition:color var(--dur-fast) var(--ease)}
+  .pg-gym .page-head > .back i{flex:none;display:grid;place-items:center;width:var(--control-h-sm);height:var(--control-h-sm);border-radius:calc(var(--radius-md) * .8);background:var(--bg-elevated);font-size:var(--icon-md);color:var(--text);transition:background var(--dur-fast) var(--ease)}
+  .pg-gym .page-head > .back:hover{color:var(--text-strong)}
+  .pg-gym .page-head > .back:hover i{background:var(--bg-hover)}
+  /* what the cameras found for this set: its state in a tile and the finding beside it. The script adds the tile */
+  .pg-gym .rp-why[data-why]{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;column-gap:14px;padding:var(--space-5)}
+  .pg-gym .rp-why[data-why] > .rp-h{grid-area:1/2;align-self:end;font-size:16px;font-weight:var(--weight-medium);line-height:22px;color:var(--text-strong)}
+  .pg-gym .rp-why[data-why] > p{grid-area:2/2;align-self:start;margin:0;font-size:var(--text-base);line-height:20px}
+  .pg-gym .rp-why > .why-ic{grid-area:1/1/3/2;display:grid;place-items:center;width:40px;height:40px;border-radius:var(--radius-md);background:#1C1C1E;font-size:18px;color:var(--status-plan)}
+  .pg-gym .rp-why[data-why=partial] > .why-ic{color:var(--status-partial)}
+  .pg-gym .rp-why[data-why=review] > .why-ic{color:var(--status-review)}
+  /* a narrow card beside a shorter video: no icons, so each line of text fits, and less air */
+  @media (max-width:1360px){
+    .pg-gym .rp-dec{gap:14px}
+    .pg-gym .rp-pair{padding:10px 0}
+    .pg-gym .rp-dec .vd-ic{display:none}
+    .pg-gym .rp-dec .vd-opt{padding:11px 14px}     /* as much as above and below the words */
+  }</style>
 </head>
 <body>
 <div id="root"></div>
+<script>
+/* Number fields get a large minus and plus. In the Coach's decision, the exercise field gets a list of every exercise in the plan that still takes a typed name,
+   and dots while part of the name is hidden to the right. The app gives the names in its <datalist>. */
+(function(){
+  var input,field,menu,arrow,fields=[],at=-1,picking=false;
+  function put(i,v){
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,v);
+    i.dispatchEvent(new Event('input',{bubbles:true}));     /* the app hears it as typing */
+  }
+  function names(){return [].map.call(field.querySelectorAll('datalist option'),function(o){return o.value})}
+  function shown(){return menu?[].slice.call(menu.children):[]}
+  function isOpen(){return !!menu&&!menu.hidden&&menu.isConnected}
+
+  function mark(){
+    if(!input||!input.isConnected)return;
+    field.toggleAttribute('data-more',input.scrollWidth-input.scrollLeft-input.clientWidth>1);
+    field.style.setProperty('--more-top',input.offsetTop+input.offsetHeight/2+'px');
+  }
+  function soon(){requestAnimationFrame(function(){mark();place()})}
+
+  function close(){
+    if(!menu)return;
+    menu.hidden=true;at=-1;field.removeAttribute('data-open');
+    input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');
+  }
+  function move(n){
+    var o=shown();if(!o.length)return;
+    at=(n+o.length)%o.length;
+    o.forEach(function(b,k){b.classList.toggle('at',k===at)});
+    menu.scrollTop=Math.max(0,o[at].offsetTop-(menu.clientHeight-o[at].offsetHeight)/2);
+    input.setAttribute('aria-activedescendant',o[at].id);
+  }
+  function open(part){
+    var now=input.value.trim().toLowerCase(),list=names();
+    if(part)list=list.filter(function(n){return n.toLowerCase().indexOf(now)>-1});
+    if(!list.length)return close();
+    menu.textContent='';at=-1;input.removeAttribute('aria-activedescendant');
+    list.forEach(function(n,k){
+      var b=document.createElement('button'),on=n.toLowerCase()===now;
+      b.type='button';b.tabIndex=-1;b.id='rp-ex-o'+k;b.className='dd-opt'+(on?' on':'');b.textContent=n;
+      b.setAttribute('role','option');b.setAttribute('aria-selected',on);
+      menu.appendChild(b);
+    });
+    menu.hidden=false;field.setAttribute('data-open','');input.setAttribute('aria-expanded','true');
+    /* below the field, or above it when there is more room there */
+    var r=input.getBoundingClientRect(),under=innerHeight-r.bottom-18,over=r.top-18,up=under<220&&over>under;
+    menu.style.minWidth=field.parentNode.offsetWidth+'px';     /* as wide as both fields */
+    menu.style.maxHeight=Math.max(120,Math.min(320,up?over:under))+'px';
+    menu.style.top=up?'auto':input.offsetTop+input.offsetHeight+6+'px';
+    menu.style.bottom=up?field.offsetHeight-input.offsetTop+6+'px':'auto';
+    var cur=menu.querySelector('.on');
+    menu.scrollTop=cur?cur.offsetTop-(menu.clientHeight-cur.offsetHeight)/2:0;
+  }
+  function pick(b){
+    picking=true;
+    put(input,b.textContent);
+    picking=false;close();
+    input.scrollLeft=0;soon();
+  }
+
+  /* one step a press, then a steady run while it is held */
+  function stepper(i){
+    var low=+i.min||0,name=(i.getAttribute('aria-label')||'Reps').toLowerCase();
+    function button(by){
+      var b=document.createElement('button'),t;
+      b.type='button';b.tabIndex=-1;b.className='rep-pm'+(by>0?' more':'');
+      b.setAttribute('aria-label',(by>0?'One more, ':'One fewer, ')+name);
+      b.innerHTML='<i class="ph ph-'+(by>0?'plus':'minus')+'" aria-hidden="true"></i>';
+      function go(){put(i,String(Math.max(low,(parseInt(i.value,10)||0)+by)));sync()}
+      function stop(){clearTimeout(t)}
+      function run(){if(!b.isConnected||b.disabled)return;go();t=setTimeout(run,90)}
+      b.addEventListener('mousedown',function(e){e.preventDefault()});
+      b.addEventListener('pointerdown',function(e){if(e.button)return;stop();go();t=setTimeout(run,450)});
+      ['pointerup','pointerleave','pointercancel'].forEach(function(n){b.addEventListener(n,stop)});
+      b.addEventListener('click',function(e){if(!e.detail)go()});     /* a screen reader's press has no pointer */
+      i.parentNode.append(b);
+      return b;
+    }
+    var less=button(-1),more=button(1);
+    function sync(){less.disabled=i.value!==''&&+i.value<=low}
+    var seen=new ResizeObserver(soon);seen.observe(i.parentNode);
+    fields.push({i:i,home:i.parentNode,
+      place:function(){
+        [less,more].forEach(function(b){
+          b.style.top=i.offsetTop+1+'px';b.style.height=i.offsetHeight-2+'px';
+          b.style.left=i.offsetLeft+(b===less?1:i.offsetWidth-37)+'px';
+        });
+        sync();
+      },
+      drop:function(){less.remove();more.remove();seen.disconnect()}});
+  }
+  /* the app reuses its rows, so buttons whose field has gone are taken away */
+  function place(){
+    fields=fields.filter(function(f){
+      if(f.i.isConnected&&f.i.parentNode===f.home){f.place();return true}
+      f.drop();return false;
+    });
+  }
+  /* session overview: sets as one split bar, attendance as one block a player */
+  function counts(){
+    document.querySelectorAll('.gov-stat').forEach(function(c){
+      var n=c.querySelector('.gkpi-num'),of=n&&n.querySelector('.soft'),m=n&&n.textContent.match(/^\s*(\d+)\s*\/\s*(\d+)/);
+      if(!m)return;
+      var done=+m[1],all=+m[2],left=Math.max(0,all-done),sets=!!c.querySelector('.progress');
+      var past=/logged/i.test(c.querySelector('.gov-k').textContent),key=[done,all,past].join();
+      if(c.getAttribute('data-of')===key)return;
+      c.setAttribute('data-of',key);
+      of.setAttribute('data-of','of '+all+(sets?all===1?' set':' sets':all===1?' player':' players'));
+      c.style.setProperty('--gs',!left?'var(--status-plan)':sets&&!past?'var(--status-review)':'#45454A');
+      var bar=c.querySelector('.gs-bar')||c.appendChild(document.createElement('div')),h='';
+      bar.className='gs-bar';bar.setAttribute('aria-hidden','true');bar.hidden=!all;
+      if(sets){
+        h=(done?'<i class="in" style="flex-grow:'+done+'"></i>':'')+(left?'<i class="rest" style="flex-grow:'+left+'"></i>':'');
+        var note=c.querySelector('.gst-note')||c.appendChild(document.createElement('span'));
+        note.className='gst-note';
+        note.textContent=(left?left+' not ':'All ')+(past?'logged':'verified');
+      }
+      else for(var k=0;k<all;k++)h+=k<done?'<i class="in"></i>':'<i></i>';
+      bar.innerHTML=h;
+    });
+  }
+  /* one exercise's sets: a block a rep from the row's own "4/5"; one plain block where there is no count */
+  function reps(){
+    document.querySelectorAll('.gd .gd-list').forEach(function(l){
+      var r=l.querySelectorAll('.gd-set'),two=r.length===4||[].some.call(r,function(b){return /(left|right)$/i.test(b.firstElementChild.textContent)});
+      if(l.hasAttribute('data-pairs')!==two)l.toggleAttribute('data-pairs',two);
+    });
+    document.querySelectorAll('.gd .gd-set').forEach(function(row){
+      var track=row.querySelector('.gd-track'),fill=row.querySelector('.gd-fill'),val=row.querySelector('.gd-val');
+      if(!track||!fill||!val)return;
+      var state=(fill.className.match(/complete|partial|review|notstarted/)||[''])[0],key=state+val.textContent;
+      if(track.getAttribute('data-reps')===key)return;
+      track.setAttribute('data-reps',key);
+      var m=val.textContent.match(/^(\d+)\/(\d+)$/),all=m?+m[2]:1,done=m?+m[1]:state==='complete'?1:0,h='';
+      var box=track.querySelector('.gd-reps')||track.appendChild(document.createElement('span'));
+      box.className='gd-reps '+state;
+      for(var k=0;k<all;k++)h+=k<done?'<i class="in"></i>':'<i></i>';
+      box.innerHTML=h;
+    });
+  }
+  /* session timeline: the tip on a block says that a click plays it */
+  function timeline(){
+    document.querySelectorAll('.tl-seg').forEach(function(b){
+      var tip=(b.getAttribute('data-tip')||'').match(/ · Set (\d+)(?: · (left|right))? · ([\d:]+–[\d:]+)$/);
+      if(tip)b.setAttribute('data-tip','Play set '+tip[1]+(tip[2]?' '+tip[2]:'')+' · '+tip[3]);
+    });
+  }
+  /* one set's finding: a tile with its state, read from the Coach's decision card's own count */
+  function why(){
+    document.querySelectorAll('.why-ic').forEach(function(n){if(!n.parentNode.classList.contains('rp-why'))n.remove()});
+    var c=document.querySelector('.rp-why'),two=document.querySelectorAll('.rp-pair .rp-num');
+    if(!c||two.length<2)return;
+    var state=c.classList.contains('ok')?'complete':two[1].classList.contains('review')?'review':'partial';
+    if(c.getAttribute('data-why')===state&&c.querySelector('.why-ic'))return;
+    c.setAttribute('data-why',state);
+    var ic=c.querySelector('.why-ic')||c.appendChild(document.createElement('i'));
+    ic.className='why-ic ph ph-'+{complete:'check',partial:'minus',review:'question'}[state];
+    ic.setAttribute('aria-hidden','true');
+  }
+  function steppers(){
+    document.querySelectorAll('#rp-reps,.ae-num[type=number]').forEach(function(i){
+      if(fields.some(function(f){return f.i===i}))return;
+      if(i.id==='rp-reps'&&i.value==='')put(i,'0');     /* an unread set has no count to start from */
+      stepper(i);
+    });
+    place();
+  }
+
+  function build(){
+    var i=document.getElementById('rp-ex');
+    if(!i||i===input)return;
+    input=i;field=i.parentNode;
+    i.removeAttribute('list');
+    i.setAttribute('role','combobox');i.setAttribute('aria-autocomplete','list');
+    i.setAttribute('aria-expanded','false');i.setAttribute('aria-controls','rp-ex-menu');
+    arrow=document.createElement('button');
+    arrow.type='button';arrow.className='ex-arrow';arrow.tabIndex=-1;arrow.setAttribute('aria-label','Show all exercises');
+    arrow.innerHTML='<i class="ph ph-caret-down" aria-hidden="true"></i>';
+    menu=document.createElement('div');
+    menu.className='dd-menu ex-menu';menu.id='rp-ex-menu';menu.hidden=true;
+    menu.setAttribute('role','listbox');menu.setAttribute('aria-label','Exercises');
+    field.append(arrow,menu);
+    arrow.addEventListener('mousedown',function(e){e.preventDefault()});
+    menu.addEventListener('mousedown',function(e){e.preventDefault()});
+    arrow.addEventListener('click',function(){
+      if(isOpen())return close();
+      if(matchMedia('(hover:hover)').matches)input.focus({preventScroll:true});
+      open();
+    });
+    menu.addEventListener('click',function(e){var b=e.target.closest('.dd-opt');if(b)pick(b)});
+    input.addEventListener('input',function(){if(!picking)open(true)});
+    input.addEventListener('blur',close);
+    mark();
+  }
+
+  /* before the app sees the key, so Enter picks a name and does not save the set */
+  document.addEventListener('keydown',function(e){
+    if(e.target!==input||e.isComposing)return;
+    var k=e.key,on=isOpen();
+    if(k==='ArrowDown'||k==='ArrowUp'){
+      if(!on){open();var c=shown().findIndex(function(b){return b.classList.contains('on')});move(c<0?0:c)}
+      else move(at<0&&k==='ArrowUp'?-1:at+(k==='ArrowDown'?1:-1));
+    }
+    else if(k==='Enter'&&on&&at>-1)pick(shown()[at]);
+    else if(k==='Escape'&&on)close();
+    else return;
+    e.preventDefault();e.stopPropagation();
+  },true);
+  document.addEventListener('pointerdown',function(e){if(isOpen()&&!field.contains(e.target))close()},true);
+  ['focusin','input','keyup','pointerup','selectionchange','scroll'].forEach(function(e){document.addEventListener(e,soon,true)});
+  addEventListener('resize',function(){close();soon()});
+  new MutationObserver(function(){build();steppers();counts();reps();timeline();why()}).observe(document.body,{childList:true,characterData:true,subtree:true});
+  new MutationObserver(timeline).observe(document.body,{attributes:true,attributeFilter:['data-tip'],subtree:true});
+})();
+</script>
 </body>
 </html>

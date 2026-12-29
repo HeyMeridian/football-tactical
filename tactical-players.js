@@ -1,8 +1,3 @@
-/* Tactical numbers per player, both games (10v10 and 11v11), from video: passes, completion, pressures and scans
-   before receiving. Taken as they are from the old Pitch session page's squad table. Team A / B is the bib side in
-   the games. U01 and the goalkeepers were not tracked for these. Players 3 and 5 are the other way round from
-   the old page, as in the rest of this app. Read by Sessions (the squad table's Tactical view),
-   the player page (Tactical tab) and the Tactical page. */
 window.BIO_TACTICAL = {
   median: { pass: 50, comp: 84, press: 22, scans: 0.32 },
   players: {"P05":{"team":"A","pos":"CB","pass":50,"comp":84,"press":22,"scans":0.32},
@@ -24,7 +19,7 @@ window.BIO_TACTICAL = {
     "P13":{"team":"B","pos":"W","pass":32,"comp":78,"press":25,"scans":0.33},
     "P18":{"team":"B","pos":"FW","pass":37,"comp":73,"press":39,"scans":0.26},
     "P14":{"team":"B","pos":"W","pass":39,"comp":85,"press":23,"scans":0.3}},
-  /* the press in the 10v10, player by player (session workbook, Player_Drill): pressures, presses within 5 s of losing the ball,
+  /* the press in the 10v10, player by player: pressures, presses within 5 s of losing the ball,
      reaction = from the ball being lost to the player's first acceleration toward the carrier (s, median), closing speed (m/s), balls won back */
   press: {"P01":{"team":"A","n":4,"in5":1,"react":1.58,"speed":4.8,"won":1},
     "P02":{"team":"A","n":10,"in5":2,"react":1.55,"speed":4.6,"won":2},
@@ -46,7 +41,7 @@ window.BIO_TACTICAL = {
     "P17":{"team":"B","n":12,"in5":2,"react":1.31,"speed":6.3,"won":2},
     "P18":{"team":"B","n":18,"in5":7,"react":1.71,"speed":4.6,"won":1},
     "U01":{"team":"B","n":7,"in5":1,"react":1.68,"speed":4.8,"won":0}},
-  /* one player's own extras, where the old page had them */
+  /* one player's own extras */
   extra: {
     P13: { runs: [['Recovery / pressing', 8], ['With ball', 3], ['In-possession off-ball', 1]], crossing: { found: 3, of: 6 } }
   }

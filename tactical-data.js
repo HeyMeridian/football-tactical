@@ -1,8 +1,3 @@
-/* Tactical · data and drawings, taken as they are from the old Pitch session page (football-full-ui and its Como copy):
-   zone maps, match analysis (passing network, cumulative xG, PPDA), the tactical review room (TACTICAL, lenses, the
-   pitch scene across a passage) and the shared pitch helpers (formation, average positions, back-line height,
-   delivery map). Kept in the old page's own form (global functions reading `state`) so the drawings stay exactly
-   the same; tactical.js draws the page around them. Colours come from tactical.css. */
 var state={tab:'overview',analysis:0,shapeTeam:'A',poss:'out',netTeam:'A',zoneMetric:'presses',
   tactical:false,tacDrill:'10v10',tacLens:'movement',tacPassage:1,tacFocus:'A2',tacCompare:false,tacTrails:true,tacGuides:true};
 /* a number and its unit: the unit in a smaller span ("112 m/min") */
@@ -16,7 +11,7 @@ function ZONEMETRICS(){ return [
   {k:'recoveries', name:'Ball recoveries',     unit:'',   max:10,  hue:'teal',  src:'video', n:'',            note:'Where the ball was won back under control.'},
   {k:'touches',    name:'Touches',             unit:'',   max:18,  hue:'teal',  src:'video', n:'',              note:'Where players touched the ball, not where they spent their time.'}
 ]; }
-function zoneHue(h){ return h==='amber' ? '190,136,59' : h==='teal' ? '106,193,213' : '0,156,255'; }   /* the dark theme's series amber / teal / blue */
+function zoneHue(){ return '176,176,182'; }   /* zones are grey for every measure, the busiest the lightest, as on Sessions (.at-zone) */
 function zoneLines(W,H){ var cx=W/2,cy=H/2;
   return '<rect class="zl" x="3" y="3" width="'+(W-6)+'" height="'+(H-6)+'" rx="3"/>'
    +'<line class="zl" x1="'+cx+'" y1="3" x2="'+cx+'" y2="'+(H-3)+'"/>'

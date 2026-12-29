@@ -9,26 +9,27 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="corners.css?v=126">
-<link rel="stylesheet" href="app.css?v=126">
+<link rel="stylesheet" href="corners.css?v=287">
+<link rel="stylesheet" href="app.css?v=287">
 <script src="design-system/format.js"></script>
 <script src="design-system/overlay.js"></script>
 <script src="design-system/table.js"></script>
 <script src="design-system/toast.js"></script>
 <script src="design-system/clip-player.js"></script>
 <script src="design-system/dropdown.js"></script>
-<script src="demo-data.js?v=126"></script>
-<script src="data.js?v=126"></script>
-<script src="tactical-players.js?v=1"></script>
-<script src="common.js?v=126"></script>
-<script src="moments.js?v=126"></script>
-<script src="stills.js?v=126"></script>
-<script src="stillvideo.js?v=126"></script>
-<script src="clips.js?v=126"></script>
-<script src="charts.js?v=126"></script>
-<script src="findings.js?v=126"></script>
-<script src="attention.js?v=126"></script>
-<script src="drillstory.js?v=126"></script>
+<script src="demo-data.js?v=287"></script>
+<script src="data.js?v=287"></script>
+<script src="tactical-players.js?v=2"></script>
+<script src="common.js?v=287"></script>
+<script src="moments.js?v=287"></script>
+<script src="stills.js?v=287"></script>
+<script src="stillvideo.js?v=287"></script>
+<script src="clips.js?v=287"></script>
+<script src="charts.js?v=287"></script>
+<script src="atlas.js?v=287"></script>
+<script src="findings.js?v=287"></script>
+<script src="attention.js?v=287"></script>
+<script src="drillstory.js?v=287"></script>
 </head>
 <body>
 <div class="app">
@@ -72,7 +73,7 @@
     <section class="page-section">
       <div class="sec-head"><h2 class="sec-title">Each drill against a match</h2><span class="soft">Per minute · 100% is the squad’s match rate</span></div>
       <div class="grid" id="match"></div>
-      <p class="match-say" id="matchSay"></p>
+      <div class="alert info match-say" role="note"><i class="ph ph-info" aria-hidden="true"></i><p class="al-body" id="matchSay"></p></div>
     </section>
 
     <!-- Performance breakdown: one selector, and everything inside this section follows it -->
@@ -97,6 +98,15 @@
       </div>
 
       <section class="page-section" id="storyChange" data-part hidden></section>
+
+      <!-- the whole session only: who ran near their own best speed (atlas.js) -->
+      <section class="page-section" id="bestPart" data-part>
+        <div class="sec-head"><h3 class="sec-title">Top speed against own best</h3><span class="soft">Whole session · players with load data</span></div>
+        <div class="card at-card"><div class="at-body" id="bestChart"></div></div>
+      </section>
+
+      <!-- the pitch: where the squad changed direction, for the session or the chosen drill (atlas.js) -->
+      <section class="page-section" id="wherePart" data-part></section>
 
       <section class="page-section" data-part>
         <div class="sec-head"><h3 class="sec-title">The squad</h3><span class="soft" id="squadNote"></span></div>
@@ -123,6 +133,6 @@
 </div>
 
 
-<script src="sessions.js?v=126"></script>
+<script src="sessions.js?v=287"></script>
 </body>
 </html>

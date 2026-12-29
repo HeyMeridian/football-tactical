@@ -74,12 +74,14 @@ window.BioCharts = (function () {
      Whole session: an arrow for each high-intensity cut, a grey dot for the others. One drill (o.drill): few enough to read,
      so every cut is an arrow. An arrow bends the way the player turned, as sharply as they turned.
      The drill buttons are pitchChips. Field lines as in the design system's pitch panel ---- */
+  function field() {                                                                         // the lines of the pitch, 105 x 68 m. Also under the squad heatmap (atlas.js)
+    var L = 105, H = 68, ln = function (d) { return '<path d="' + d + '"/>'; }, box = function (x, w, h) { return '<rect x="' + x + '" y="' + (H - h) / 2 + '" width="' + w + '" height="' + h + '"/>'; };
+    return '<rect x="0" y="0" width="' + L + '" height="' + H + '"/>' + ln('M52.5 0V68') + '<circle cx="52.5" cy="34" r="9.15"/>' + box(0, 16.5, 40.32) + box(L - 16.5, 16.5, 40.32) + box(0, 5.5, 18.32) + box(L - 5.5, 5.5, 18.32) + box(-1.8, 1.8, 7.32) + box(L, 1.8, 7.32) +
+      ln('M16.5 26.69A9.15 9.15 0 0 1 16.5 41.31') + ln('M88.5 26.69A9.15 9.15 0 0 0 88.5 41.31') + ln('M0 1A1 1 0 0 0 1 0M104 0A1 1 0 0 0 105 1M0 67A1 1 0 0 1 1 68M104 68A1 1 0 0 1 105 67') + '<circle class="rf-spot" cx="52.5" cy="34" r=".5"/><circle class="rf-spot" cx="11" cy="34" r=".5"/><circle class="rf-spot" cx="94" cy="34" r=".5"/>';
+  }
   function pitch(o) {
     var all = o.events, one = o.drill || 'all', events = all.filter(function (e) { return one === 'all' || e.drill.id === one; }), high = events.filter(function (e) { return e.band === 'high'; }), other = events.filter(function (e) { return e.band !== 'high'; });
-    var L = 105, H = 68, P = 3, n = function (g) { return events.filter(function (e) { return e.dir === g; }).length; }, ln = function (d) { return '<path d="' + d + '"/>'; };
-    var box = function (x, w, h) { return '<rect x="' + x + '" y="' + (H - h) / 2 + '" width="' + w + '" height="' + h + '"/>'; };
-    var field = '<rect x="0" y="0" width="' + L + '" height="' + H + '"/>' + ln('M52.5 0V68') + '<circle cx="52.5" cy="34" r="9.15"/>' + box(0, 16.5, 40.32) + box(L - 16.5, 16.5, 40.32) + box(0, 5.5, 18.32) + box(L - 5.5, 5.5, 18.32) + box(-1.8, 1.8, 7.32) + box(L, 1.8, 7.32) +
-      ln('M16.5 26.69A9.15 9.15 0 0 1 16.5 41.31') + ln('M88.5 26.69A9.15 9.15 0 0 0 88.5 41.31') + ln('M0 1A1 1 0 0 0 1 0M104 0A1 1 0 0 0 105 1M0 67A1 1 0 0 1 1 68M104 68A1 1 0 0 1 105 67');
+    var L = 105, H = 68, P = 3, n = function (g) { return events.filter(function (e) { return e.dir === g; }).length; };
     function arrow(e, k) {                                                                    // in along the run, out along the new line; k = size
       var a = e.face * Math.PI / 180, b = a + (e.dir === 'L' ? -1 : 1) * e.angle * Math.PI / 180, x = e.x + 3.6 * k * Math.cos(b), y = e.y + 3.6 * k * Math.sin(b), q = function (v) { return v.toFixed(2); };
       var tip = function (t) { return q(x - 1.5 * k * Math.cos(b + t)) + ' ' + q(y - 1.5 * k * Math.sin(b + t)); };
@@ -96,7 +98,7 @@ window.BioCharts = (function () {
     }
     var key = function (cls, arrowed) { return arrowed ? '<svg class="rf-keya ' + cls + '" viewBox="0 0 16 12" aria-hidden="true"><path d="M2 10Q3 3 13 4M9.6 1.4L13 4L9.8 7"/></svg>' : '<i class="rf-key"></i>'; };
     return '<div class="rc-field"><div class="rf-title"><b>' + (one === 'all' ? 'All drills' : B.DRILL[one].name) + ' · ' + events.length + (events.length === 1 ? ' cut' : ' cuts') + '</b><span class="rf-dir">Attacking <i class="ph ph-arrow-right"></i></span></div>' +
-      '<svg class="rf-svg" viewBox="' + [-P, -P, L + 2 * P, H + 2 * P].join(' ') + '" role="img" aria-label="' + esc(o.label) + '"><g class="rf-lines">' + field + '<circle class="rf-spot" cx="52.5" cy="34" r=".5"/><circle class="rf-spot" cx="11" cy="34" r=".5"/><circle class="rf-spot" cx="94" cy="34" r=".5"/></g>' + other.map(mark).join('') + high.map(mark).join('') + '</svg>' +
+      '<svg class="rf-svg" viewBox="' + [-P, -P, L + 2 * P, H + 2 * P].join(' ') + '" role="img" aria-label="' + esc(o.label) + '"><g class="rf-lines">' + field() + '</g>' + other.map(mark).join('') + high.map(mark).join('') + '</svg>' +
       '<div class="legend row"><span class="legend-item">' + key('high', true) + 'High intensity · ' + high.length + '</span><span class="legend-item">' + key('', one !== 'all') + 'Other cuts · ' + other.length + '</span><span class="rf-turn">Turned left ' + n('L') + ' · right ' + n('R') + '</span></div><p class="rf-hint">Select a cut to review it below.</p></div>';
   }
   /* which drill the pitch shows: the buttons carry data-pitch, the page redraws */
@@ -133,17 +135,20 @@ window.BioCharts = (function () {
     var nums = big ? W.map(function (w, i) { var v = lead.v[i], ref = other ? other.v[i] : lead.norm; return B.has(v) ? '<span class="tr-num ' + lead.cls + (B.has(ref) && v < ref ? ' under' : '') + '" style="left:' + x(i) + '%;bottom:' + y(v) + '%">' + f(v, t.unit, t.dp) + '</span>' : ''; }).join('') : '';
     var base = big && !p.rtp ? W.map(function (w, i) { return w.i <= -4 ? i : -1; }).filter(function (i) { return i > -1; }) : [], half0 = n > 1 ? 45 / (n - 1) : 50;
     var from = base.length ? '<span class="tr-from" style="left:' + (x(base[0]) - half0) + '%;width:' + (x(base[base.length - 1]) - x(base[0]) + 2 * half0) + '%"><i>Usual is the average of these ' + base.length + ' weeks</i></span>' : '';
-    var plot = '<div class="tr-plot' + (o.plot ? ' ' + o.plot : '') + '">' + from + (mini ? [] : ticks(lo, hi)).map(function (v) { return '<span class="tr-grid" style="bottom:' + y(v) + '%"></span><span class="tr-y" style="bottom:' + y(v) + '%">' + F.num(v, { dp: v % 1 ? 1 : 0 }) + '</span>'; }).join('') +
+    var T = mini ? [] : ticks(lo, hi), tick = function (v) { return F.num(v, { dp: v % 1 ? 1 : 0 }); };
+    /* card and big: the scale takes the room its own longest number needs, so it starts under the title */
+    var yw = o.plot && !mini ? ' style="--yw:' + Math.ceil(Math.max.apply(null, [0].concat(T.map(function (v) { return String(tick(v)).split('').reduce(function (a, c) { return a + (/[\d−]/.test(c) ? 6.8 : 4); }, 0); })))) + 'px"' : '';
+    var plot = '<div class="tr-plot' + (o.plot ? ' ' + o.plot : '') + '"' + yw + '>' + from + T.map(function (v) { return '<span class="tr-grid" style="bottom:' + y(v) + '%"></span><span class="tr-y" style="bottom:' + y(v) + '%">' + tick(v) + '</span>'; }).join('') +
       lines.map(function (l) { return '<span class="tr-norm" style="bottom:' + y(l.v) + '%"></span>'; }).join('') +
       '<svg class="tr-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + S.slice().reverse().map(function (s) {
         var run = [], out = ''; s.v.concat([null]).forEach(function (v, i) { if (B.has(v)) run.push(x(i) + ',' + (100 - y(v))); else { if (run.length > 1) out += '<polyline class="' + s.cls + '" points="' + run.join(' ') + '"/>'; run = []; } }); return out; }).join('') + '</svg>' +
       S.slice().reverse().map(function (s) { var v = s.v[n - 1]; return B.has(v) ? '<span class="tr-dot ' + s.cls + '" style="left:' + x(n - 1) + '%;bottom:' + y(v) + '%"></span>' : ''; }).join('') + nums + ends +
       (mini ? [] : W).map(function (w, i) { var tip = weekWord(w.i) + ' · ' + S.map(function (s) { return (two ? s.name + ' ' : '') + f(s.v[i], t.unit, t.dp); }).join(' · ') + (w.stage ? ' · ' + w.stage : ''), half = n > 1 ? 48 / (n - 1) : 50; return '<span class="tr-hit" tabindex="0" style="left:' + (x(i) - half) + '%;width:' + half * 2 + '%" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '"></span>'; }).join('') + '</div>' +
-      (mini ? '' : big ? '<div class="tr-x big">' + W.map(function (w, i) { return '<span style="left:' + x(i) + '%">' + weekWord(w.i) + '</span>'; }).join('') + '</div>' : '<div class="tr-x' + (o.plot ? ' card' : '') + '"><span>' + weekWord(W[0].i) + '</span><span>This week</span></div>');
+      (mini ? '' : big ? '<div class="tr-x big"' + yw + '>' + W.map(function (w, i) { return '<span style="left:' + x(i) + '%">' + weekWord(w.i) + '</span>'; }).join('') + '</div>' : '<div class="tr-x' + (o.plot ? ' card' : '') + '"' + yw + '><span>' + weekWord(W[0].i) + '</span><span>This week</span></div>');
     if (o.plot) return plot;
     var head = '<div class="tr-head"><div><span class="row-title">' + t.label + '</span><span class="row-sub">' + (lines.length ? '<i class="tr-nkey"></i>' + U.normWord(p) + ' ' + lines.map(function (l) { return l.name.toLowerCase() + U.norm(l.v, t.unit, t.dp); }).join(', ') : t.where) + '</span></div>' +
       '<div class="tr-now">' + S.map(function (s) { return '<span>' + (two ? '<i class="tr-key ' + s.cls + '"></i><em>' + s.name + '</em>' : '') + '<b' + (s.hit ? ' class="' + s.cls + '"' : '') + '>' + (t.id === 'step' ? U.signed(s.now, t.unit, 0) : f(s.now, t.unit, t.dp)) + '</b></span>'; }).join('') + '</div></div>';
     return '<div class="trend">' + head + plot + '</div>';
   }
-  return { reps: reps, drillRows: drillRows, matchRows: matchRows, sides: sides, pitch: pitch, pitchChips: pitchChips, trend: trend };
+  return { reps: reps, drillRows: drillRows, matchRows: matchRows, sides: sides, pitch: pitch, field: field, pitchChips: pitchChips, trend: trend };
 })();

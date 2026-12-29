@@ -1,11 +1,3 @@
-/* Tactical · the pitch drawings for tactical-maps.js. Every drawing is in metres (the viewBox is the drill's own pitch), so a distance on the
-   screen is a distance on the grass. Colours in tactical.css (.tm-*). The team in question attacks to the right; crossing attacks upwards.
-   drill(k)            how the drill is set up, on a full 105 x 68 pitch, so the working areas compare
-   turnovers(L)        each lost ball, and where it was won back
-   buildup(seq, end)   one build-up from the goalkeeper, touch by touch
-   lines(L, on)        line-breaking passes through the opponent's two lines · on: only this player stands out
-   crossing(L, dim)    every delivery · dim(d): the ones to push back
-   zones(m, hue)       counts in 6 x 4 zones */
 window.TacDraw = (function () {
   function n(v) { return +v.toFixed(2); }
   function svg(x, y, w, h, body, label) { return '<svg class="tm" viewBox="' + [x, y, w, h].join(' ') + '" role="img" aria-label="' + label + '">' + body + '</svg>'; }
@@ -75,7 +67,7 @@ window.TacDraw = (function () {
     var top = Math.max.apply(null, m.map(function (r) { return Math.max.apply(null, r); })), cw = W / 6, ch = H / 4;
     return { top: top, svg: svg(-.5, -.5, W + 1, H + 1, m.map(function (r, j) { return r.map(function (v, i) {
       return '<rect class="tm-zone" x="' + n(i * cw) + '" y="' + n(j * ch) + '" width="' + n(cw) + '" height="' + n(ch) + '" fill="rgba(' + hue + ',' + (v ? .08 + .8 * v / top : .02).toFixed(2) + ')"/>'; }).join(''); }).join('') + pitch(W, H) +
-      m.map(function (r, j) { return r.map(function (v, i) { return '<text class="tm-count" x="' + n((i + .5) * cw) + '" y="' + n((j + .5) * ch) + '" font-size="' + n(W * .03) + '">' + v + '</text>'; }).join(''); }).join(''), 'Counts by zone') };
+      m.map(function (r, j) { return r.map(function (v, i) { return '<text class="tm-count' + (v / top > .6 ? ' on' : '') + '" x="' + n((i + .5) * cw) + '" y="' + n((j + .5) * ch) + '" font-size="' + n(W * .03) + '">' + v + '</text>'; }).join(''); }).join(''), 'Counts by zone') };
   }
   return { drill: drill, turnovers: turnovers, buildup: buildup, lines: lines, crossing: crossing, zones: zones };
 })();

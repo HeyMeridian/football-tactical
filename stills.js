@@ -28,19 +28,19 @@ window.BioStills = (function () {
     return !n ? cover(e.drill.id) : url(typeof n === 'string' ? n : n[e.i % n.length]);
   }
   /* Up close, one picture per moment (moments.js), by kind of rep and then by drill, or by action where a drill has two. The
-     players in a row wear the same kit. side: the same moment seen from the side. other: a second picture of it, for two cuts side by side */
+     players in a row wear the same kit, the one of that drill's wide pictures (attackers blue in the 3v2, red in crossing). side: the same moment seen from the side. other: a second picture of it, for two cuts side by side */
   var CLOSE = {
     cut: {
-      D1: { app: 'red-run-2', plant: 'red-turn', deep: 'red-crouch', exit: 'red-away', side: 'red-side' },
+      D1: { app: 'blue-run-2', plant: 'blue-plant-2', deep: 'blue-bend-2', exit: 'blue-away-2', side: 'blue-side-2' },
       D2: { app: 'blue-run', plant: 'blue-plant', deep: 'blue-bend', exit: 'blue-away', side: 'blue-side' },
       D3: { app: 'red-run', plant: 'red-plant', deep: 'red-crouch', exit: 'red-turn', side: 'red-side', other: 'red-crouch' },
-      D4: { app: 'blue-run-2', plant: 'blue-plant-2', deep: 'blue-bend-2', exit: 'blue-away-2', side: 'blue-side-2' }
+      D4: { app: 'red-run-2', plant: 'red-turn', deep: 'red-crouch', exit: 'red-away', side: 'red-side' }
     },
     decel: {
       D1: { app: 'red-away', plant: 'red-crouch-2', deep: 'red-crouch', exit: 'red-stopped' },
       D2: { app: 'blue-run-2', plant: 'blue-brake', deep: 'blue-bend', exit: 'blue-stopped' },
       D3: { app: 'red-run-2', plant: 'red-crouch-2', deep: 'red-crouch', exit: 'red-stopped' },
-      D4: { app: 'blue-run-4', plant: 'blue-crouch-2', deep: 'blue-bend', exit: 'blue-stopped-2' },
+      D4: { app: 'red-run-2', plant: 'red-crouch-2', deep: 'red-crouch', exit: 'red-stopped' },
       'Recovery run': { app: 'red-run', plant: 'red-plant', deep: 'red-crouch', exit: 'red-stopped' }
     },
     landing: { D1: { air: 'blue-hop', contact: 'blue-crouch-2', deep: 'blue-deep', up: 'blue-standing', side: 'blue-brake' } },
@@ -53,7 +53,7 @@ window.BioStills = (function () {
       D1: { ldown: 'blue-sprint-2', rdown: 'blue-run-5', ldown2: 'blue-run-2', rdown2: 'blue-run' },
       D2: { ldown: 'blue-run-2', rdown: 'blue-run', ldown2: 'blue-plant', rdown2: 'blue-run-5' },
       D3: { ldown: 'red-side', rdown: 'red-run', ldown2: 'red-side-2', rdown2: 'red-run-2' },
-      D4: { ldown: 'blue-plant', rdown: 'blue-run-5', ldown2: 'blue-run-2', rdown2: 'blue-run' }
+      D4: { ldown: 'red-side', rdown: 'red-run', ldown2: 'red-side-2', rdown2: 'red-run-2' }
     }
   };
   /* Where a measure is drawn, the picture was chosen so that its real angle is near the numbers in that drill.

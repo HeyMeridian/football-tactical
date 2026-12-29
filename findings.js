@@ -39,6 +39,8 @@ window.BioFindings = (function () {
         (k.drill ? '<div class="kpi-sub">' + U.drill(k.drill) + '</div>' : k.most ? '<div class="kpi-sub">Most in ' + U.drill(k.most) + '</div>' : k.sub ? '<div class="kpi-sub">' + k.sub + '</div>' : '') + '</div>';
     }).join('') + '</div>';
   }
+  /* one column a number (.bm-col): what it is, the number with a few words, and what it is compared with */
+  function col(cls, label, num, say, sub) { return '<div class="bm-col' + cls + '"><span>' + label + '</span><div><b>' + num + '</b>' + (say ? '<em>' + say + '</em>' : '') + '</div><span>' + sub + '</span></div>'; }
   function an(t) { t = t.toLowerCase(); return (/^[aeiou]/.test(t) ? 'an ' : 'a ') + t; }
   function low(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
   function n0(v) { return has(v) ? F.num(v) : null; }
@@ -86,10 +88,21 @@ window.BioFindings = (function () {
   function part(title, aside, inner) { return '<section class="page-section"><div class="sec-head"><h2 class="sec-title">' + title + '</h2>' + aside + '</div><div class="card mv-card">' + inner + '</div></section>'; }
   function speedPart(p, m, by, run) {
     var bt = bold(by, 'topSpeed'), bd = bold(by, 'maxDecel');
+    /* where the player stands in the squad today, on the numbers as they read */
+    var squad = function (k) { return B.players.map(function (o) { return o.gps ? B.movement(o)[k] : null; }).filter(has).map(function (v) { return Math.round(v * 10); }); }, most = Math.max.apply(null, squad('maxDecel')) / 10;
+    var rank = function (k, word) {
+      var S = squad(k), me = Math.round(m[k] * 10), n = 1 + S.filter(function (v) { return v > me; }).length, tie = S.filter(function (v) { return v === me; }).length > 1, end = n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th';
+      return cap((tie ? 'joint ' : '') + (n === 1 ? '' : n + end + ' ') + word) + ' of ' + S.length + ' players today';
+    };
+    /* one half: the name and its drill, the number, a bar up to the mark at its end, then the squad and what the mark is */
+    var stat = function (name, drill, n, unit, says, share, left, right) {
+      return '<div class="mv-stat"><div class="mv-head"><h3>' + name + '</h3><span>' + drill.name + '</span></div><p class="mv-now"><b>' + n + '</b>' + unit + (says ? '<span>' + says + '</span>' : '') + '</p>' +
+        '<div><div class="tsp-bar" aria-hidden="true"><i style="width:' + Math.min(100, share).toFixed(1) + '%"></i></div><div class="mv-ends"><span>' + left + '</span><span>' + right + '</span></div></div></div>';
+    };
     return part('Running speed and braking', '',
-      '<div class="mv-run"><div class="mv-nums"><div><span class="eyebrow">Top speed today</span><div class="mv-big"><b>' + n1(m.topSpeed) + '</b> km/h</div>' +
-        '<div class="mv-share"><b>' + m.pctPeak + '%</b> of own best</div><div class="tsp-bar" aria-hidden="true"><i style="width:' + Math.min(100, m.pctPeak) + '%"></i></div><div class="mv-ends"><span>Today</span><span>Own best ' + val(m.peak, 'km/h', 1) + '</span></div></div>' +
-        '<div class="mv-brake"><span class="eyebrow">Hardest braking</span><div class="mv-mid"><b>−' + n1(m.maxDecel) + '</b> m/s²</div><span class="row-sub">' + m.maxDecelIn.name + '</span></div></div>' +
+      '<div class="mv-run"><div class="mv-nums">' +
+        stat('Top speed', m.topSpeedIn, n1(m.topSpeed), 'km/h', m.pctPeak + '% of own best', m.pctPeak, rank('topSpeed', 'fastest'), 'Own best ' + val(m.peak, 'km/h', 1)) +
+        stat('Hardest braking', m.maxDecelIn, '−' + n1(m.maxDecel), 'm/s²', '', 100 * m.maxDecel / most, rank('maxDecel', 'hardest'), 'Squad’s hardest −' + val(most, 'm/s²', 1)) + '</div>' +
       '<div class="mv-clip">' + shot('running', run, 'top_speed', 'Watch the run') + '<div><b>' + run.drill.name + '</b><span class="row-sub">' + run.what + '</span></div></div></div>' +
       '<div class="mv-part"><h3 class="sub-title">By drill</h3>' + table(['Drill', 'Minutes', 'Top speed, km/h', '% of own best', 'Sprints', 'Hardest braking, m/s²', TIP.hard], by.map(function (x) {
         return { drill: x.drill.id, cells: [x.drill.name, x.min, bt(x, n1(x.topSpeed)), has(x.topSpeed) ? Math.round(100 * x.topSpeed / m.peak) + '%' : null, x.sprints, bd(x, '−' + n1(x.maxDecel)), x.hard] };
@@ -141,10 +154,11 @@ window.BioFindings = (function () {
     var R = legsByDrill(p, by), top = peak(by, 'cod'), max = top.cod, most = R.filter(function (r) { return r.x.cod === max; }).map(function (r) { return r.x.drill.short; }), from = up && legFrom(R, up),
         say = from ? from.got + ' of the ' + from.all + ' ' + U.legWord(up) + '-leg cuts came in ' + from.names + '.' : most.join(' and ') + ' had the most cuts, ' + max + (most.length > 1 ? ' each, of ' : ' of ') + m.cod + '.';
     return '<div class="cb"><div class="rf-title"><b>Compare all drills</b><span class="cb-key"><span><i class="l"></i>Left leg</span><span><i></i>Right leg</span></span></div>' +
-      '<div class="cb-grid"><div class="cb-head"><span>Drill</span><span></span><span>Cuts</span><span>High intensity</span><span>In → out, km/h</span></div>' + R.map(function (r) {
-        var x = r.x;
-        return '<button class="cb-row" type="button" data-drill="' + x.drill.id + '"><span class="cb-name' + (x.cod === max ? ' top' : '') + '">' + x.drill.short + '</span><span class="cb-bar" aria-hidden="true"><i class="l" style="width:' + (100 * r.L / max).toFixed(1) + '%"></i><i style="width:' + (100 * r.R / max).toFixed(1) + '%"></i></span><b>' + x.cod + '</b><span class="cb-n">' + x.hi + '</span>' +
-          '<span class="cb-n">' + (has(x.cin) ? n1(x.cin) + ' → ' + or(n1(x.cout)) : F.MISSING) + '</span><span class="cb-sub">' + or(pc(x.plantL)) + ' on the left leg</span></button>';
+      '<div class="cb-grid' + (R.length < 3 ? ' few' : '') + '">' + R.map(function (r) {
+        var x = r.x, l = Math.round(x.plantL);
+        return '<button class="cb-row" type="button" data-drill="' + x.drill.id + '"><span class="cb-name">' + x.drill.short + '</span><span class="cb-n"><b>' + x.cod + '</b> cut' + (x.cod === 1 ? '' : 's') + '</span>' +
+          '<span class="cb-bar" aria-hidden="true"><i class="l" style="width:' + (100 * r.L / max).toFixed(1) + '%"></i><i style="width:' + (100 * r.R / max).toFixed(1) + '%"></i></span>' +
+          '<span class="cb-sub">' + (has(x.plantL) ? l + '% left, ' + (100 - l) + '% right' : 'Leg not measured') + '</span><span class="cb-sub cb-facts"><span>' + x.hi + ' high intensity</span><span>' + (has(x.cin) && has(x.cout) ? n1(x.cin) + ' in → ' + n1(x.cout) + ' out km/h' : 'Speed not measured') + '</span></span></button>';
       }).join('') + '</div><p class="ld-foot"><b>' + say + '</b></p></div>';
   }
   function chipsOf(p, ctx) { return C.pitchChips({ events: B.eventsOf(p, 'cut'), drill: ctx.pitch }); }
@@ -163,7 +177,7 @@ window.BioFindings = (function () {
     return { id: 'load', group: 'running', area: 'running', tab: 'Load', q: 'How much work was it, and which drill cost the most?', level: 'normal',
       a: m.distanceIn.name + ' carried the most distance, ' + Math.round(100 * peak(by, 'distance').distance / m.distance) + '% of the session, and ' + (m.aboveIn === m.distanceIn ? '' : m.aboveIn.name + ' ') + 'the most high-speed running. Minute for minute, ' + m.adMinIn.name + ' had the most accelerations and decelerations.' +
         (g && has(g.mpm) ? ' The two game drills ran at ' + g.mpm + '% of match pace.' : ''),
-      page: true, body: function () { return workPart(p, m, by) + fromPart(m, by) + matchPart(p, m, by, g) + allPart(by); } };
+      page: true, body: function () { return workPart(p, m, by) + fromPart(m, by) + matchPart(p, m, by, g) + window.BioAtlas.peers(p) + allPart(by); } };
   }
 
   /* Load, card by card, each number beside the player's normal where there is one. No status colour: no limit for load has been agreed.
@@ -251,25 +265,30 @@ window.BioFindings = (function () {
   }
   function m0(p) { return B.movement(p); }
   function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
-  /* What a drill was highest in, the same numbers that are blue on All drills: { drill, head, n, text, sub }. Without d, All drills: the most accelerations and
-     decelerations per minute. A drill that led nothing has none */
+  /* What a drill was highest in, the same numbers that are blue on All drills: { drill, head, n, unit, ref: [label, number] (what it stands beside), made: [[number, label]] (what it is made of) }.
+     Without d, All drills: the most accelerations and decelerations per minute. A drill that led nothing has none */
   function highlight(p, d) {
-    var m = B.movement(p), x = B.movement(p, (d || m.adMinIn || {}).id), is = function (k) { return m[k] && (!d || m[k] === d); }, N = function (head, n, text, sub) { return { drill: x.drill, head: x.drill.name + ' ' + head, n: n, text: text, sub: sub }; };
-    if (is('adMinIn')) return N('had the most accelerations and decelerations per minute', n1(m.adMin), 'per minute, session average ' + n1(m.avgAdMin), (x.accels + x.decels) + ' in ' + x.min + ' minutes: ' + x.accels + ' accelerations and ' + x.decels + ' decelerations');
+    var m = B.movement(p), x = B.movement(p, (d || m.adMinIn || {}).id), is = function (k) { return m[k] && (!d || m[k] === d); }, N = function (head, n, unit, ref, made) { return { drill: x.drill, head: x.drill.name + ' ' + head, n: n, unit: unit, ref: ref, made: made || [] }; };
+    if (is('adMinIn')) return N('had the most accelerations and decelerations per minute', n1(m.adMin), 'per minute', ['Session average', n1(m.avgAdMin)], [[x.accels + x.decels, 'in ' + x.min + ' min'], [x.accels, 'accelerations'], [x.decels, 'decelerations']]);
     if (!d) return null;
-    if (is('mpmIn')) return N('had the highest pace', n0(m.mpm), 'm per min, session average ' + m.avgMpm, n0(x.distance) + ' m in ' + x.min + ' minutes');
-    if (is('topSpeedIn')) { var r = runRep(p, d); return N('had the highest top speed', n1(m.topSpeed), 'km/h, own best ' + n1(m.peak), r.what + ', ' + r.time + ' into the drill'); }
-    if (is('aboveIn')) return N('had the most high-speed running', n0(x.above), 'm above 19.8 km/h, of ' + n0(m.above) + ' m in the session', n0(x.sprint) + ' m of it at sprint speed');
-    if (is('codIn') && p.gps) return N('had the most cuts', x.cod, 'of ' + m.cod + ' in the session', x.hi + ' at high intensity');
-    if (is('landsIn')) return N('is where the landings came', x.lands, 'hurdle hops, the only landings in the session');
+    if (is('mpmIn')) return N('had the highest pace', n0(m.mpm), 'm per min', ['Session average', m.avgMpm], [[n0(x.distance) + ' m', 'distance'], [x.min + ' min', 'time']]);
+    if (is('topSpeedIn')) { var r = runRep(p, d); return N('had the highest top speed', n1(m.topSpeed), 'km/h', ['Own best', n1(m.peak)], [[r.what, 'the run'], [r.time, 'into the drill']]); }
+    if (is('aboveIn')) return N('had the most high-speed running', n0(x.above), 'm above 19.8 km/h', ['Session', n0(m.above) + ' m'], [[n0(x.above - x.sprint) + ' m', 'high speed'], [n0(x.sprint) + ' m', 'sprint speed']]);
+    if (is('codIn') && p.gps) return N('had the most cuts', x.cod, x.cod === 1 ? 'cut' : 'cuts', ['Session', m.cod], [[x.hi, 'high intensity']]);
+    if (is('landsIn')) return N('is where the landings came', x.lands, 'hurdle hops', ['The only landings in the session', '']);
     return null;
+  }
+  /* The highlight, on All drills and on a drill's own page: the number beside what to compare it with, then what it is made of. Numbers only: the bars are in Drill by drill */
+  function highCard(hi, go) {
+    return '<section class="card dr-note dh' + (hi.made.length ? '' : ' bare') + '"><div class="dh-say"><span class="eyebrow">Drill highlight</span><h2>' + hi.head + '</h2><p class="dr-fig"><b>' + hi.n + '</b> ' + hi.unit + '<span class="dh-avg">' + hi.ref[0] + (hi.ref[1] === '' ? '' : '<em>' + hi.ref[1] + '</em>') + '</span></p></div>' +
+      (hi.made.length ? '<div class="dh-made">' + hi.made.map(function (c) { return '<p><b>' + c[0] + '</b>' + c[1] + '</p>'; }).join('') + '</div>' : '') + go + '</section>';
   }
   /* The two notes. Drill highlight = the drill itself: what it was highest in. Needs attention = the player: what moved, when, and the
      Biomechanics picture of it. d = one drill's own page (only the notes about that drill); without it, All drills */
   function notesOf(p, d, brief) {
     var at = attention(p), hi = highlight(p, d), low8 = at && (!d || at.drill === d); if (!hi && !low8) return '';
     var go = function (x) { return d ? '' : '<button class="btn sm" type="button" data-drill="' + x.id + '">Review ' + x.name + '<i class="ph ph-arrow-right" aria-hidden="true"></i></button>'; };
-    var A = hi ? '<section class="card dr-note"><span class="eyebrow">Drill highlight</span><h2>' + hi.head + '</h2><p class="dr-fig"><b>' + hi.n + '</b> ' + hi.text + '</p>' + (hi.sub ? '<p class="row-sub">' + hi.sub + '</p>' : '') + go(hi.drill) + '</section>' : '';
+    var A = hi ? highCard(hi, go(hi.drill)) : '';
     if (!low8) return '<div class="dr-notes one">' + A + '</div>';
     var e = at.i === null ? null : B.eventsOf(p, at.area)[at.i], key = at.key || 'cut_in_knee', rep = function (x) { return 'data-i="' + x.i + '" data-area="' + at.area + '" data-m="' + key + '" data-angles'; };
     var pic = !e || brief ? '' : '<button class="clip-stage mv-shot dr-pic" type="button" ' + rep(e) + ' aria-label="Watch ' + low(e.what) + ', ' + e.time + ' into the drill">' + window.BioPosed.svg({ area: at.area, e: e, moment: window.BioMoments.of(at.area, key).key, view: window.BioMoments.viewFor(at.area, key), key: at.key, text: at.key ? U.read(B.DEF[key], e.vals[key]) : '', lead: key, crop: 'card', plain: !at.key }) + '<span class="clip-play" aria-hidden="true"></span><span class="clip-dur">' + F.clock(window.BioMoments.actions[at.area].duration) + '</span></button>';
@@ -357,25 +376,31 @@ window.BioFindings = (function () {
     [function (e) { return e.band === 'high'; }, function (e) { return e.measured; }].forEach(function (f) { if (M.length < 3) B.eventsOf(p, 'cut').filter(function (e) { return e.drill === d && f(e) && !used['cut' + e.i]; }).slice(0, 3 - M.length).forEach(function (e) { cutAs(e); }); });
     return M.sort(function (a, b) { return a.at - b.at; });
   }
+  /* where the times on the line go, in % of its width: under the dot, above it when the one before is too close, and when both are taken, moved apart by the same amount each */
+  function timeTags(P) {
+    var GAP = 4.6, last = [-99, -99], T = P.map(function (pc) { var row = pc - last[0] > GAP ? 0 : pc - last[1] > GAP ? 1 : last[0] <= last[1] ? 0 : 1; last[row] = pc; return { at: pc, row: row }; });
+    [0, 1].forEach(function (r) { var R = T.filter(function (t) { return t.row === r; }); for (var k = 0; k < 20; k++) for (var i = 1; i < R.length; i++) { var by = (GAP - (R[i].at - R[i - 1].at)) / 2; if (by > 0) { R[i - 1].at -= by; R[i].at += by; } } });
+    return T;
+  }
   /* ctx.mom = the chosen moment ('cut26'); without it, the one that needs attention, else the fastest run */
   function momentsOf(p, d, ctx) {
-    var M = momentList(p, d), min = B.movement(p, d.id).min, id = function (x) { return x.area + x.i; }, on = M.filter(function (x) { return id(x) === (ctx || {}).mom; })[0] || M.filter(function (x) { return x.lead; })[0] || M.filter(function (x) { return x.area === 'running'; })[0] || M[0], ends = [-99, -99];
+    var M = momentList(p, d), min = B.movement(p, d.id).min, id = function (x) { return x.area + x.i; }, on = M.filter(function (x) { return id(x) === (ctx || {}).mom; })[0] || M.filter(function (x) { return x.lead; })[0] || M.filter(function (x) { return x.area === 'running'; })[0] || M[0], tags = timeTags(M.map(function (x) { return 100 * x.at / min; }));
     var T = window.BioMoments, key = on.key, pic = on.posed ? window.BioPosed.svg({ area: on.area, e: on.e, moment: T.of(on.area, key).key, view: T.viewFor(on.area, key), key: on.tone && attention(p).key ? key : null, text: U.read(B.DEF[key], on.e.vals[key]), lead: key, crop: 'wide', plain: !attention(p).key }) : '<img class="clip-img" src="' + window.BioStills.of(on.area, on.e) + '" alt="">';
     return '<div class="dl-view"><button class="clip-stage mv-shot" type="button" ' + (on.posed ? 'data-i="' + on.i + '" data-area="' + on.area + '" data-m="' + key + '" data-angles' : 'data-watch="' + on.i + '" data-area="' + on.area + '" data-m="' + key + '"') + ' aria-label="Watch ' + low(on.title) + ', ' + on.time + ' into the drill">' + pic + '<span class="rp-tag on-video">' + on.time + ' · ' + on.title + '</span><span class="clip-play" aria-hidden="true"></span><span class="clip-dur">' + F.clock(T.actions[on.area].duration) + '</span></button>' +
         '<div class="dl-list" role="group" aria-label="Choose a moment">' + M.map(function (x) { return '<button class="dl-item' + (x.tone ? ' ' + x.tone : '') + (x === on ? ' on' : '') + '" type="button" data-mom="' + id(x) + '" aria-pressed="' + (x === on) + '"><span><b>' + x.title + '</b><span>' + x.meta + '</span></span><time>' + x.time + '</time></button>'; }).join('') + '</div></div>' +
-      '<div class="dl-time"><div class="dl-cap"><span class="eyebrow">Minutes into the drill</span><span>0 to ' + min + ' min</span></div><div class="dl-line">' + M.map(function (x) {
-        var pc = 100 * x.at / min, row = pc - ends[0] > 4.6 ? 0 : pc - ends[1] > 4.6 ? 1 : 0; ends[row] = pc;
-        return '<button class="dl-dot' + (x.tone ? ' ' + x.tone : '') + (x === on ? ' on' : '') + (row ? ' up' : '') + '" type="button" data-mom="' + id(x) + '" style="left:' + pc.toFixed(2) + '%" aria-label="' + x.title + ' at ' + x.time + '" aria-pressed="' + (x === on) + '"><i></i><span>' + x.time + '</span></button>';
+      '<div class="dl-time"><div class="dl-cap"><span class="eyebrow">Minutes into the drill</span><span>0 to ' + min + ' min</span></div><div class="dl-line">' + M.map(function (x, i) {
+        var pc = 100 * x.at / min, row = tags[i].row, off = tags[i].at - pc;
+        return '<button class="dl-dot' + (x.tone ? ' ' + x.tone : '') + (x === on ? ' on' : '') + (row ? ' up' : '') + '" type="button" data-mom="' + id(x) + '" style="left:' + pc.toFixed(2) + '%" aria-label="' + x.title + ' at ' + x.time + '" aria-pressed="' + (x === on) + '"><i></i><span' + (Math.abs(off) > .05 ? ' style="margin-left:' + off.toFixed(2) + 'cqw"' : '') + '>' + x.time + '</span></button>';
       }).join('') + '</div></div>';
   }
-  /* this drill against the whole session: the bar is the drill, the mark the session */
-  function rateBar(v, ref, max) { return '<span class="dl-rate" aria-hidden="true"><i style="width:' + (100 * v / max).toFixed(1) + '%"></i>' + (has(ref) ? '<u style="left:' + (100 * ref / max).toFixed(1) + '%"></u>' : '') + '</span>'; }
+  /* this drill against the whole session, in numbers: the total, its share, then two rows. Under each label what it was over the whole session. The icons are the Sessions page's for the same measures */
   function loadIn(p, x) {
-    var d = x.drill, m = B.movement(p), share = function (k) { return Math.round(100 * x[k] / m[k]) + '%'; }, run = p.gps ? runRep(p, d) : null, card = function (t, inner) { return '<div class="card dl-card"><h3 class="sub-title">' + t + '</h3>' + inner + '</div>'; }, big = function (n, u) { return '<p class="dl-big"><b>' + n + '</b> ' + u + '</p>'; }, sub = function (t) { return '<p class="row-sub">' + t + '</p>'; }, duo = function (a, b) { return '<p class="dl-duo"><b>' + a + '</b><span>' + b + '</span></p>'; };
-    var C = p.gps ? [card('Distance and pace', big(n0(x.distance), 'm') + sub(share('distance') + ' of the session') + duo(x.mpm + ' m per min', 'session ' + m.avgMpm) + rateBar(x.mpm, m.avgMpm, Math.max(120, x.mpm))),
-      card('Faster running', big(n0(x.above), 'm above 19.8 km/h') + sub(n0(x.above - x.sprint) + ' m high speed and ' + n0(x.sprint) + ' m sprint, ' + (m.above ? share('above') : '0%') + ' of the session') + duo(val(x.topSpeed, 'km/h', 1) + ' top speed', 'session ' + n1(m.topSpeed)) + rateBar(x.topSpeed, m.topSpeed, Math.max(35, m.topSpeed)))] : [];
-    C.push(card(p.gps ? 'Cuts and effort' : 'Cuts', big(x.cod, x.cod === 1 ? 'cut' : 'cuts') + sub(share('cod') + ' of the session. ' + x.hi + ' high intensity') + (has(x.plantL) ? duo(x.plantL + '% on the left leg', 'session ' + m.plantL + '%') + rateBar(x.plantL, m.plantL, 100) : '') + (p.gps ? sub(x.accels + ' accelerations and ' + x.decels + ' decelerations, ' + share('ad') + ' of the session') : '')));
-    return '<section class="page-section"><div class="sec-head"><h2 class="sec-title">Load and movement</h2><span class="soft">The mark is the whole session</span></div><div class="dl-cards" style="--n:' + C.length + '">' + C.join('') + '</div></section>';
+    var d = x.drill, m = B.movement(p), share = function (k) { return (m[k] ? Math.round(100 * x[k] / m[k]) : 0) + '% of the session'; };
+    var card = function (t, n, u, sub, R) { return '<div class="card dl-card lm-card"><div><h3 class="sub-title">' + t + '</h3><p class="dl-big"><b>' + n + '</b> ' + u + '</p><p class="row-sub">' + sub + '</p></div>' + (R.length ? '<div class="lm-rows">' + R.map(function (r) { return '<div><i class="ph ph-' + r[4] + '" aria-hidden="true"></i><p>' + r[0] + '<span>' + r[1] + '</span></p><p class="lm-v"><b>' + r[2] + '</b>' + (r[3] ? ' ' + r[3] : '') + '</p></div>'; }).join('') + '</div>' : '') + '</div>'; };
+    var C = p.gps ? [card('Distance and pace', n0(x.distance), 'm', share('distance'), [['Time', 'Session ' + m.min + ' min', x.min, 'min', 'timer'], ['Pace', 'Session average ' + m.avgMpm, x.mpm, 'm per min', 'sneaker-move']]),
+      card('Faster running', n0(x.above), 'm above 19.8 km/h', share('above'), [['High speed + sprint', '<em class="lm-l">Sprint is above 25.2 km/h</em><em class="lm-s">Sprint: 25.2+ km/h</em>', n0(x.above - x.sprint) + ' + ' + n0(x.sprint), 'm', 'person-simple-run'], ['Top speed', 'Session ' + n1(m.topSpeed), n1(x.topSpeed), 'km/h', 'gauge']])] : [];
+    C.push(card(p.gps ? 'Cuts and effort' : 'Cuts', x.cod, x.cod === 1 ? 'cut' : 'cuts', F.join(share('cod'), x.hi + ' high intensity'), (has(x.plantL) ? [['On the left leg', 'Session ' + m.plantL + '%', x.plantL + '%', '', 'footprints']] : []).concat(p.gps ? [['<em class="lm-l">Accelerations + decelerations</em><em class="lm-s">Acc + dec</em>', share('ad'), x.accels + ' + ' + x.decels, '', 'arrows-left-right']] : [])));
+    return '<section class="page-section"><div class="sec-head"><h2 class="sec-title">Load and movement</h2><span class="soft">This drill beside the whole session</span></div><div class="dl-cards' + (C.length === 1 ? ' solo' : '') + '" style="--n:' + C.length + '">' + C.join('') + '</div></section>';
   }
   /* one line per leg: filled = now, open = usual. L: [{ name, v, n }] */
   function against(p, L, unit, dp, none) {
@@ -439,16 +464,41 @@ window.BioFindings = (function () {
     var head = step !== null ? (step ? 'The left step is ' + Math.abs(step) + ' cm ' + (step < 0 ? 'shorter' : 'longer') + ' than the right' : 'Both steps are the same length') : d.key === 'top_speed' && mv.pctPeak ? 'Top speed was ' + mv.pctPeak + '% of the player’s own best' : out.length ? out.map(function (x, k) { return (x.g ? (k ? low(side(x.g)) : side(x.g)) + ' ' : '') + (x.g ? M.short : cap(M.short)); }).join(' and ') + (out.length > 1 ? ' are ' : ' is ') + (out.every(function (x) { return x.v > x.n; }) ? 'higher than ' : out.every(function (x) { return x.v < x.n; }) ? 'lower than ' : 'different from ') + word
       : known.length ? cap(M.short) + ' is ' + (known.some(function (x) { return Math.abs(x.v - x.n) >= 5; }) ? 'within 8° of ' + (p.rtp ? 'before the injury' : 'usual') : p.rtp ? 'close to before the injury' : 'as usual') + (known.length > 1 ? ' on both legs' : known[0].g ? ' on the ' + low(side(known[0].g)) + ' leg' : '') : T.length > 1 ? M.name + ' has no history to compare with' : M.name + (peak0 ? ' was ' : ' averaged ') + U.read(d, T[0].v);
     var legs = T.filter(function (x) { return has(x.v); }).map(function (x) {
-      var diff = has(x.n) && d.unit === '°' ? Math.round(x.v) - parseInt(U.norm(x.n, '°', 0), 10) : null;
-      return '<span class="bm-leg' + (red && x.off ? p.rtp ? ' rtp' : ' out' : '') + '"><b>' + U.read(d, x.v) + '</b><span>' + (x.g ? side(x.g) + ' leg' : peak0 ? 'Highest today' : 'Session average') + (has(x.n) ? ', ' + word + ' ' + (step !== null ? U.signed(+U.norm(x.n, '', 0), 'cm', 0) : U.norm(x.n, d.unit, d.dp)) + (diff ? ' (' + U.signed(diff, '°', 0) + ')' : '') : d.key === 'top_speed' && mv.peak ? ', own best ' + val(mv.peak, 'km/h', 1) : ', no history') + '</span></span>';
-    }).join('');
+      var diff = has(x.n) && d.unit === '°' ? Math.round(x.v) - parseInt(U.norm(x.n, '°', 0), 10) : null, r = U.read(d, x.v).split(' ');       // "30.9 km/h": the unit is set small
+      return col(red && x.off ? p.rtp ? ' rtp' : ' out' : '', x.g ? side(x.g) + ' leg' : peak0 ? 'Highest today' : 'Session average', r[0], diff === null ? r.slice(1).join(' ') : diff ? Math.abs(diff) + '° ' + (diff > 0 ? 'higher' : 'lower') : 'No change',
+        has(x.n) ? cap(word) + ' ' + (step !== null ? U.signed(+U.norm(x.n, '', 0), 'cm', 0) : U.norm(x.n, d.unit, d.dp)) : d.key === 'top_speed' && mv.peak ? 'Own best ' + val(mv.peak, 'km/h', 1) : 'No history');
+    });
     /* the three numbers people mix up, named: this rep, the drill where it moved most, the session */
     var at = attention(p), more = red && at && at.key && M.L.some(function (x) { return x.key === at.key; }) ? at.drill.name + ' average ' + at.n : null;
     var says = [more, now && now.length ? 'the ' + A.event + ' shown below ' + U.read(d, e.vals[now[0].key]) : null].filter(Boolean), foot = function (g) { return got.filter(function (x) { return x.foot === g; }).length; };
     var plots = M.L[0].leg || !M.L[0].g ? C.reps({ row: T[0].row, events: E, current: c.i, height: 130, word: word }) : '<div class="rpt-two">' + T.map(function (x) { return '<div><div class="rc-leg"><b>' + side(x.g) + ' leg</b> <span class="soft">today ' + U.read(d, x.v) + (has(x.n) ? ' · ' + word + ' ' + U.norm(x.n, d.unit, d.dp) : '') + '</span></div>' + C.reps({ row: x.row, events: E, current: c.i, height: 130 }) + '</div>'; }).join('') + '</div>';
-    return '<div class="card bm-answer' + (red ? p.rtp ? ' rtp' : ' out' : '') + '"><div><span class="eyebrow">' + A.label + ' · ' + (peak0 ? 'today' : 'session average') + '</span><h2>' + head + '</h2><div class="bm-legs">' + legs + '</div>' + (says.length && (more || red) ? '<p class="row-sub">' + cap(says.join(', ')) + '.</p>' : '') + '</div>' +
-        '<div class="bm-seen"><span class="eyebrow">Measured</span><b>' + got.length + ' of ' + E.length + ' ' + A.events + '</b><span class="row-sub">' + (c.area === 'cut' ? foot('L') + ' off the left leg, ' + foot('R') + ' off the right' : c.area === 'landing' ? 'Both legs on every landing' : 'Close enough to the camera') + '</span></div></div>' +
+    legs.push(col('', 'Measured', got.length, 'of ' + E.length + ' ' + A.events, c.area === 'cut' ? foot('L') + ' off the left leg, ' + foot('R') + ' off the right' : c.area === 'landing' ? 'Both legs on every landing' : 'Close enough to the camera'));
+    return '<div class="card bm-answer"><h2>' + head + '</h2><p class="row-sub">' + A.label + (T[0].g ? ' · session average' : '') + '</p><div class="bm-cols" style="--n:' + legs.length + '">' + legs.join('') + '</div>' +
+        (says.length && (more || red) ? '<p class="row-sub bm-more">' + cap(says.join(', ')) + '.</p>' : '') + '</div>' +
       '<div class="card bm-reps"><div class="chart-head"><h2 class="sub-title">Every ' + A.event + ' measured</h2><span class="soft">Select a dot to see that ' + A.event + '</span></div>' + plots + (known.length && d.unit === '°' ? '<p class="chart-note">Grey band: ' + (p.rtp ? 'before the injury' : 'usual') + ', 8° either side.</p>' : '') + '</div>';
+  }
+  /* today's number, one block a leg: what it is against usual, where it sits between the lowest and highest rep, and those numbers.
+     Without a usual the card only says what today was. The lowest and highest are left out when the leg has no rep of its own to show them */
+  function todayCard(p, area, M, T) {
+    var d = M.def, dp = d.dp, peak = d.key === 'dec_peak' || d.key === 'top_speed', step = d.key === 'run_step', mv = B.movement(p), best = d.key === 'top_speed' && has(mv.peak) ? mv.peak : null, E = B.eventsOf(p, area), hot = B.statusOf(p) !== 'normal', vs = [];
+    var L = T.map(function (x) {
+      var o = { x: x, v: x.v, n: has(x.n) ? +U.norm(x.n, '', dp) : null }; if (!has(x.v)) return o;
+      var V = E.filter(function (e) { return (!x.leg || e.foot === x.leg) && has(e.vals[x.key]); }).map(function (e) { return e.vals[x.key]; }), lo = Math.min.apply(null, V), hi = Math.max.apply(null, V);
+      if (V.length > 1 && x.v >= lo - 0.5 && x.v <= hi + 0.5) { o.lo = lo; o.hi = hi; o.mean = V.reduce(function (a, b) { return a + b; }, 0) / V.length; }
+      [o.v, o.n, o.lo, o.hi, best].forEach(function (v) { if (has(v)) vs.push(v); }); return o;
+    });
+    var known = L.some(function (o) { return has(o.n); }), big = vs.length ? Math.max.apply(null, vs.map(Math.abs)) : 1, top = d.unit === '°' ? Math.max(30, 5 * Math.ceil((big + 2) / 5)) : big * 1.15 || 1, low0 = vs.some(function (v) { return v < 0; }) ? -top : 0, at = function (v) { return Math.max(0, Math.min(100, 100 * (v - low0) / (top - low0))).toFixed(1); };
+    var rows = Math.max.apply(null, L.map(function (o) { return !has(o.v) ? 0 : (has(o.n) || best ? 1 : 0) + (has(o.lo) ? 2 : 0); }));                     // both legs keep the same height, so their bars line up
+    var row = function (cls, name, v) { return '<li><i class="' + cls + '" aria-hidden="true"></i>' + name + '<b>' + v + '</b></li>'; };
+    return '<div class="card dl-card tu-card"><h3 class="sub-title">Today' + (known ? p.rtp ? ' and before the injury' : ' against usual' : '') + '</h3><p class="row-sub">' + (peak ? 'Highest of the session' : 'Session average') + '</p><div class="tu-legs" style="--rows:' + rows + '">' + L.map(function (o) {
+      var name = o.x.g ? '<h4>' + side(o.x.g) + ' leg</h4>' : ''; if (!has(o.v)) return '<div class="tu-leg none">' + name + '<p class="soft">Not measured today</p></div>';
+      var gap = has(o.n) ? +(+(+o.v).toFixed(dp) - o.n).toFixed(dp) : null, ref = has(o.n) ? o.n : best;
+      var says = step ? 'left against right' : gap !== null ? (gap ? val(Math.abs(gap), d.unit, dp) + (gap > 0 ? ' higher' : ' lower') + ' than ' : 'same as ') + (p.rtp ? 'before' : 'usual') : best && mv.pctPeak ? mv.pctPeak + '% of own best' : 'no usual yet';
+      return '<div class="tu-leg' + (hot && o.x.off ? p.rtp ? ' rtp' : ' out' : '') + '">' + name + '<p class="tu-now"><b>' + U.read(d, o.v) + '</b>' + says + '</p>' +
+        '<div class="tu-bar" aria-hidden="true">' + (has(o.lo) ? '<i style="left:' + at(o.lo) + '%;width:' + (at(o.hi) - at(o.lo)).toFixed(1) + '%"></i>' : '') + (has(ref) ? '<u style="left:' + at(ref) + '%"></u>' : '') + '<b style="left:' + at(o.v) + '%"></b></div>' +
+        '<ul>' + (has(o.n) ? row('mark', U.normWord(p), step ? U.signed(o.n, d.unit, dp) : U.norm(o.x.n, d.unit, dp)) : best ? row('mark', 'Own best', val(best, d.unit, dp)) : '') +
+          (has(o.lo) ? (peak ? row('', 'Average', U.read(d, o.mean)) : row('', 'Highest', U.read(d, o.hi))) + row('', 'Lowest', U.read(d, o.lo)) : '') + '</ul></div>';
+    }).join('') + '</div></div>';
   }
   /* the same measure for the players in the same position. The mark is what is usual for each: a high number can be a player's own usual */
   function peers(p, area, x, M) {
@@ -462,7 +512,7 @@ window.BioFindings = (function () {
   /* week by week, one chart per leg on the same scale */
   function weeksPart(p, M) {
     var W = B.weeksOf(p), K = M.L.map(function (x) { var d = B.DEF[x.key]; return { g: x.g, k: d.w ? d.w + (d.sided ? x.leg : '') : null }; }).filter(function (x) { return x.k && W.filter(function (w) { return has(w[x.k]); }).length > 1; }), title = p.rtp ? 'Over the rehab' : 'Over eight weeks';
-    if (!K.length) return '<section class="page-section"><div class="sec-head"><h2 class="sec-title">' + title + '</h2></div><div class="card dl-card"><p class="row-sub">No weekly history for ' + low(M.name) + '.</p></div></section>';
+    if (!K.length) return '<section class="page-section"><div class="sec-head"><h2 class="sec-title">' + title + '</h2></div><div class="card wn-card"><i class="ph ph-chart-line" aria-hidden="true"></i><div><h3>No weekly history yet</h3><p>The trend will show here once ' + low(M.name) + ' has been recorded in more than one week</p></div></div></section>';
     var all = []; K.forEach(function (x) { W.forEach(function (w) { if (has(w[x.k])) all.push(w[x.k]); }); var n = B.normalOf(p, x.k); if (has(n)) all.push(n); });
     return '<section class="page-section"><div class="sec-head"><h2 class="sec-title">' + title + '</h2><span class="soft">Session averages</span></div><div class="dl-cards" style="--n:' + K.length + '">' + K.map(function (x) {
       return '<div class="card dl-card">' + C.trend({ p: p, span: 8, range: [Math.min.apply(null, all), Math.max.apply(null, all)], t: { id: M.def.key === 'run_step' ? 'step' : M.id, label: x.g ? side(x.g) + ' leg' : M.name, unit: M.def.unit, dp: M.def.dp, where: 'Training', keys: [x.k] } }) + '</div>';
@@ -487,7 +537,7 @@ window.BioFindings = (function () {
         var on = T.filter(function (x) { return x.off; })[0] || (e && T.filter(function (x) { return x.leg ? x.leg === e.foot && has(x.v) : x.key === key; })[0]) || T.filter(function (x) { return has(x.v); })[0];
         var ds = B.drillsOf(p).filter(function (x) { return rows.some(function (r) { return r.by.some(function (b) { return b.drill === x && (has(b.v) || has(b.L) || has(b.R)); }); }); }), pair = key === 'cut_in_knee' ? window.BioCompare.html(p) : '';
         return (pair ? '<section class="page-section"><div class="sec-head"><h2 class="sec-title">Left and right, side by side</h2><span class="soft">The two cuts with the closest turn</span></div><div class="card dl-card">' + pair + '</div></section>' : '') +
-          '<section class="page-section"><div class="sec-head"><h2 class="sec-title">' + M.name + ' compared</h2></div><div class="dl-cards" style="--n:2"><div class="card dl-card"><h3 class="sub-title">Today against ' + (p.rtp ? 'before the injury' : 'usual') + '</h3><p class="row-sub">' + (d.key === 'dec_peak' || key === 'top_speed' ? 'Highest of the session' : 'Session average') + '</p>' + against(p, T.map(function (x) { return { name: side(x.g), v: x.v, n: x.n, txt: U.read(M.def, x.v) }; }), M.def.unit, M.def.dp, 'Not measured today') + '</div>' + peers(p, area, on, M) + '</div></section>' + weeksPart(p, M) +
+          '<section class="page-section"><div class="sec-head"><h2 class="sec-title">' + M.name + ' compared</h2></div><div class="dl-cards" style="--n:2">' + todayCard(p, area, M, T) + peers(p, area, on, M) + '</div></section>' + weeksPart(p, M) +
           '<section class="page-section"><div class="sec-head"><h2 class="sec-title">In each drill</h2></div><div class="card dl-card">' + table(['Measure'].concat(ds.map(function (x) { return x.name; })), rows.filter(function (r) { return r.by.some(function (b) { return has(b.v) || has(b.L) || has(b.R); }); }).map(function (r) {
             return { key: r.def.key, cls: M.L.some(function (x) { return x.key === r.def.key; }) ? 'hl' : '', cells: [r.def.label + ' <span class="soft">' + r.def.unit + '</span>'].concat(ds.map(function (x) {
               var b = r.by.filter(function (y) { return y.drill === x; })[0], v; if (r.def.sided) return has(b.L) || has(b.R) ? U.pair(b.L, b.R, 0, red(b.L, r.normL, r.def.unit), red(b.R, r.normR, r.def.unit)) : null;
@@ -521,9 +571,16 @@ window.BioFindings = (function () {
   function gym(p) {
     var g = p.data.gym, ex = p.data.exercises; if (!g) return null;
     var hits = B.changesOf(p).filter(function (c) { return c.t.group === 'Gym'; }), bad = hits.filter(function (c) { return !c.better; }), out = p.data.sets.filter(function (s) { return s.status === 'Not done'; });
-    var a = g.sets.replace(' / ', ' of ') + ' sets done, ' + n0(g.vol) + ' kg lifted. ' + hits.filter(function (c) { return c.key !== 'prev'; }).map(function (c) { return c.t.label.replace(': ', ' ') + (c.side ? ' on the ' + U.legWord(c.side) : '') + ' is ' + val(c.now, c.t.unit, c.t.dp) + ' against ' + U.norm(c.normal, c.t.unit, c.t.dp) + (p.rtp ? ' before the injury' : ' usually') + '. '; }).join('') +
+    var say = hits.filter(function (c) { return c.key !== 'prev'; }).map(function (c) { return c.t.label.replace(': ', ' ') + (c.side ? ' on the ' + U.legWord(c.side) : '') + ' is ' + val(c.now, c.t.unit, c.t.dp) + ' against ' + U.norm(c.normal, c.t.unit, c.t.dp) + (p.rtp ? ' before the injury' : ' usually') + '. '; }).join('') +
       (has(g.prev) && g.prev < 100 ? 'Only ' + g.prev + '% of the prevention work was done.' : hits.length ? '' : p.rtp ? 'No joint angle is 8° or more from before the injury.' : 'Everything is close to what is usual for the player.');
-    return { id: 'gym', group: 'gym', area: 'cut', tab: 'Gym', q: B.session.gym + ', same day', level: p.rtp ? 'normal' : bad.length ? 'outside' : hits.length ? 'better' : 'normal', a: a,
+    var a = g.sets.replace(' / ', ' of ') + ' sets done, ' + n0(g.vol) + ' kg lifted. ' + say, S = g.sets.split(' / '), reps = p.data.sets.reduce(function (t, s) { return [t[0] + s.reps, t[1] + s.plan]; }, [0, 0]);
+    var was = function (k, u, dp) { var n = B.normalOf(p, k); return has(n) ? (p.rtp ? 'Before the injury ' : 'Usual ') + U.norm(n, u, dp) : 'No history'; };
+    /* an upper-body programme has no squat and no prevention work */
+    var top = '<div class="bm-answer gm-top"><div class="gm-head"><div><h2>' + say.replace(/\.\s*$/, '') + '</h2><p class="row-sub">' + g.programme + ', same day</p></div>' + U.tag(p.rtp ? 'normal' : bad.length ? 'outside' : hits.length ? 'better' : 'normal', { quiet: true }) + '</div><div class="bm-cols" style="--n:4">' +
+      col(+S[0] < +S[1] ? ' out' : '', 'Sets done', S[0], 'of ' + S[1] + ' planned', g.programme) + col('', 'Weight lifted', n0(g.vol), 'kg', was('vol', 'kg', 0)) +
+      (has(g.top) ? col('', 'Back squat top set', g.top, 'kg', was('top', 'kg', 1)) : col('', 'Shoulder press top set', g.press, 'kg', was('prT', 'kg', 1))) +
+      (has(g.prev) ? col(g.prev < 90 ? ' out' : '', 'Prevention work', pc(g.prev), 'done', was('prev', '%', 0)) : col('', 'Reps done', reps[0], 'of ' + reps[1] + ' planned', Math.round(100 * reps[0] / reps[1]) + '% of the plan')) + '</div></div>';
+    return { id: 'gym', group: 'gym', area: 'cut', tab: 'Gym', q: g.programme + ', same day', level: p.rtp ? 'normal' : bad.length ? 'outside' : hits.length ? 'better' : 'normal', a: a, top: top,
       missed: out.length ? out.map(function (s) { return s.ex + ', set ' + s.set + (s.leg === 'Both' ? '' : ' ' + s.leg.toLowerCase()); }).join('; ') + '.' : null,
       body: function (ctx) {
         var open = ex.filter(function (e) { return e.name === ctx.ex; })[0] || ex.filter(function (e) { return hits.some(function (c) { return c.key !== 'prev' && c.t.label.split(':')[0].toLowerCase() === e.name.split(' (')[0].replace(' 30 cm', '').toLowerCase(); }); })[0] || ex[0], info = B.exercises[open.name], sets = p.data.sets.filter(function (s) { return s.ex === open.name; });
@@ -532,10 +589,9 @@ window.BioFindings = (function () {
           .concat(sets.some(function (s) { return has(s.kg); }) ? [['Weight, kg', function (s) { return n1(s.kg) && String(s.kg); }]] : [], [['Rest before, s', function (s) { return s.rest; }], [open.name === 'Nordic curl' ? 'Break angle, °' : 'Range of motion, °', function (s) { return s.rom; }]],
             sets.some(function (s) { return has(s.time); }) ? [['Rep time, s', function (s) { return n2(s.time); }]] : [], one('kb') ? [['Knee bend, °', function (s) { return s.leg === 'Both' ? lr(s.kbL, s.kbR) : has(s.kbL) ? s.kbL : s.kbR; }]] : [], one('ki') ? [['Knee inward, °', function (s) { return s.leg === 'Both' ? lr(s.kiL, s.kiR) : has(s.kiL) ? s.kiL : s.kiR; }]] : [],
             one('ah') ? [['Arm height, °', function (s) { return lr(s.ahL, s.ahR); }]] : [], one('hf') ? [['Hip bend, °', function (s) { return s.leg === 'Both' ? lr(s.hfL, s.hfR) : has(s.hfL) ? s.hfL : s.hfR; }]] : [], sets.some(function (s) { return has(s.trunk); }) ? [['Trunk lean, °', function (s) { return s.trunk; }]] : []);
-        var knee = ex.some(function (e) { return has(e.kiL); }), reps = p.data.sets.reduce(function (a, s) { return [a[0] + s.reps, a[1] + s.plan]; }, [0, 0]);                     // an upper-body programme has no squat, no prevention work and no knee angles
+        var knee = ex.some(function (e) { return has(e.kiL); });                     // an upper-body programme has no knee angles
         var T = B.TRACK.filter(function (t) { return t.group === 'Gym' && t.keys.some(function (k) { return has(B.nowOf(p, k)); }); }), first = T.filter(function (t) { return hits.some(function (c) { return c.t === t; }); }), shown = first.concat(T.filter(function (t) { return first.indexOf(t) < 0; })).slice(0, 4);
-        return kpis([{ n: g.sets, label: 'Sets done / planned', sub: g.programme }, { n: n0(g.vol), label: 'Weight lifted, kg', sub: normSub(p, 'vol', '', 0) }, has(g.top) ? { n: g.top, label: 'Back squat top set, kg', sub: normSub(p, 'top', '', 1) } : { n: g.press, label: 'Shoulder press top set, kg', sub: normSub(p, 'prT', '', 1) }, has(g.prev) ? { n: pc(g.prev), label: 'Prevention work done', sub: normSub(p, 'prev', '%', 0), out: g.prev < 90 } : { n: reps[0] + ' / ' + reps[1], label: 'Reps done / planned' }]) +
-          block('Exercise by exercise', table(['Exercise', 'Sets', 'Reps', 'Top set, kg', 'Weight lifted, kg', 'Range of motion, °', 'Rep time, s', knee ? 'Knee inward, °' : 'Arm height, °'], ex.map(function (e) {
+        return block('Exercise by exercise', table(['Exercise', 'Sets', 'Reps', 'Top set, kg', 'Weight lifted, kg', 'Range of motion, °', 'Rep time, s', knee ? 'Knee inward, °' : 'Arm height, °'], ex.map(function (e) {
             var s = e.sets.split(' / '), k = /Drop jump/.test(e.name) ? 'dji' : /Split squat/.test(e.name) ? 'ssi' : null, hot = function (l) { return !!(k && changed(p, k + l)); };
             return { ex: e.name, cls: e === open ? 'is-open' : '', cells: [e.name + ' <span class="soft">' + B.exercises[e.name].plan + '</span>', s[0] === s[1] ? e.sets : { v: e.sets, cls: 'mr-out' }, e.reps, e.top, e.vol ? n0(e.vol) : null, e.rom, n2(e.time), has(e.kiL) ? U.pair(e.kiL, e.kiR, 0, hot('L'), hot('R')) : has(e.ahL) ? U.pair(e.ahL, e.ahR) : null] };
           })), '') +
@@ -621,14 +677,12 @@ window.BioFindings = (function () {
           ' A measure is called changed at 8° or 8 points, or 10% for exit speed. Distances, counts and weights are never flagged.</p></div></div>';
       } };
   }
-  /* the rehab as steps: what is done, where the player is now, what is still to come */
+  /* the whole rehab in one row: what is done, where the player is now, what is still to come */
   function steps(p) {
     var W = B.weeksOf(p), ago = function (i) { return i === 0 ? 'This week' : -i + (i === -1 ? ' week ago' : ' weeks ago'); };
-    var S = [['Gym only', /^Rehab gym$/], ['Straight-line running', /straight-line|· running/], ['Planned cuts', /planned cuts/], ['Match moments', /match moments/], ['Team, no contact', /non-contact/], ['Team, modified', /modified/], ['Full training', null], ['Match', null]].map(function (s) {
-      var w = s[1] ? W.filter(function (x) { return s[1].test(x.stage); }) : []; return { name: s[0], w: w, now: w.some(function (x) { return x.i === 0; }) };
-    });
-    return '<ol class="steps">' + S.map(function (s) { var st = s.now ? 'now' : s.w.length ? 'done' : 'next';
-      return '<li class="step ' + st + '"' + (s.now ? ' aria-current="step"' : '') + '><span class="step-dot"></span><b>' + s.name + '</b><span>' + (s.w.length > 1 ? -s.w[s.w.length - 1].i + '–' + ago(s.w[0].i) : s.w.length ? ago(s.w[0].i) : 'To come') + '</span></li>'; }).join('') + '</ol>';
+    return '<ol class="rs">' + [['Gym only', /^Rehab gym$/], ['Straight-line running', /straight-line|· running/], ['Planned cuts', /planned cuts/], ['Match moments', /match moments/], ['Team, no contact', /non-contact/], ['Team, modified', /modified/], ['Full training', null], ['Match', null]].map(function (s) {
+      var w = s[1] ? W.filter(function (x) { return s[1].test(x.stage); }) : [], now = w.some(function (x) { return x.i === 0; }), st = now ? 'now' : w.length ? 'done' : 'next';
+      return '<li class="' + st + '"' + (now ? ' aria-current="step"' : '') + '><i' + (st === 'done' ? ' class="ph ph-check"' : '') + ' aria-hidden="true"></i><b>' + s[0] + '</b><span>' + (now ? 'This week' : w.length > 1 ? -w[w.length - 1].i + '–' + ago(w[0].i) : w.length ? ago(w[0].i) : 'To come') + '</span></li>'; }).join('') + '</ol>';
   }
   function comeback(p) {
     if (!p.rtp) return null;
@@ -717,8 +771,8 @@ window.BioFindings = (function () {
   }
   function render(s, ctx) {
     if (s.page) return s.body(ctx);                                      // Movement, Load, the drills and Biomechanics draw their own cards
-    return '<article class="rpt" data-section="' + s.id + '"><header class="rpt-head"><div class="rpt-q"><span class="eyebrow">' + s.tab + '</span><h3 class="rpt-title">' + s.q + '</h3></div><div class="rpt-tags">' + U.tag(s.level, { quiet: true }) + '</div></header>' +
-      leadOf(s, ctx) + s.body(ctx) +
+    return '<article class="rpt" data-section="' + s.id + '">' + (s.top || '<header class="rpt-head"><div class="rpt-q"><span class="eyebrow">' + s.tab + '</span><h3 class="rpt-title">' + s.q + '</h3></div><div class="rpt-tags">' + U.tag(s.level, { quiet: true }) + '</div></header>' +
+      leadOf(s, ctx)) + s.body(ctx) +
       (s.clips && s.clips.length ? '<div class="rpt-block"><div class="rpt-bhead"><span class="eyebrow">' + (s.clipsHead || 'Moments to watch') + '</span>' + (s.clipsNote ? '<span class="soft">' + s.clipsNote + '</span>' : '') + '</div><div class="grid rpt-clips">' +
         s.clips.map(function (c) { return '<div class="span-3">' + window.BioClip.thumb({ id: ctx.pl.id, area: c.area, i: c.i, key: c.key, title: c.title, meta: c.meta, close: s.group === 'biomech', label: 'Play ' + c.title }) + '</div>'; }).join('') + '</div></div>' : '') +
       (s.missed ? '<div class="rpt-callouts"><div class="rpt-call missed"><span class="eyebrow">Sets not done</span><p>' + s.missed + '</p></div></div>' : '') +

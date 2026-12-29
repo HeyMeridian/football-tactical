@@ -27,6 +27,13 @@
   $('lookCount').textContent = (players.length - looks.length) + ' players as usual';
   $('usualNote').textContent = 'Usual: own average, 7 to 4 weeks ago';
 
+  /* ---- Squad load over 8 weeks, then How the squad compares: the charts are in atlas.js ---- */
+  $('weeksNote').textContent = F.join('Average per player, same type of session each week', window.BioAtlas.weeks($('weeksChart')) + ' players with load data');
+  var At = window.BioAtlas, place = U.placeBack(), was = (place && place.state) || {}, load = was.load || 'dist';
+  U.select($('loadPick'), load, At.LOAD.map(function (m) { return [m.id, m.name]; }));
+  $('loadPick').addEventListener('change', function (e) { load = e.detail.value; At.usual($('usualChart'), load); });
+  At.usual($('usualChart'), load); At.scatter($('scatterChart'));
+
   /* ---- The squad ---------------------------------------------------------------------- */
   var COLS = [                                                             // key: what it sorts by, highest first · in: the drill it happened in, only where that says something (the other three are always highest in 11v11, the longest game)
     { label: 'Distance', unit: 'm', key: function (m) { return m.distance; }, text: function (v) { return F.num(v); } },
@@ -35,7 +42,7 @@
     { label: 'Accelerations', key: function (m) { return m.accels; }, text: String },
     { label: 'Decelerations', key: function (m) { return m.decels; }, text: String }
   ];
-  var place = U.placeBack(), was = (place && place.state) || {}, state = { group: was.group || 'all', norm: was.norm || 'all', q: was.q || '', sort: was.sort || null };      // sort: { c, d } d = 1 highest first, -1 lowest first
+  var state = { group: was.group || 'all', norm: was.norm || 'all', q: was.q || '', sort: was.sort || null };      // sort: { c, d } d = 1 highest first, -1 lowest first
   var roster = $('roster'), seg = $('roleSeg'), pick = $('statusPick');
   seg.innerHTML = [{ v: 'all', label: 'All', n: players.length }].concat(GROUPS.map(function (g) { return { v: g.v, label: g.label, n: count(function (p) { return p.group === g.v; }) }; }))
     .map(function (c) { return '<button class="tab" type="button" data-group="' + c.v + '">' + c.label + ' · ' + c.n + '</button>'; }).join('');
@@ -67,7 +74,7 @@
       : '<div class="card"><div class="empty"><span class="empty-ic"><i class="ph ph-magnifying-glass"></i></span><span class="empty-title">No players match</span><span class="empty-text">Try a different name or clear the filters.</span><div class="empty-act"><button class="btn sm" type="button" data-clear>Clear filters</button></div></div></div>';
     var filtered = state.group !== 'all' || state.norm !== 'all' || state.q;
     $('resultCount').textContent = filtered ? list.length + (list.length === 1 ? ' player' : ' players') : '';      // the title already says how many there are
-    $('clearBtn').hidden = !filtered; $('byPos').hidden = !s; $('lookSec').hidden = !!state.q;                        // while searching, the result is what comes first
+    $('clearBtn').hidden = !filtered; $('byPos').hidden = !s; $('lookSec').hidden = $('compareSec').hidden = !!state.q;                        // while searching, the result is what comes first
     U.select(pick, state.norm, [['all', 'Any status'], ['outside', 'Changed from usual'], ['rtp', 'Return to play'], ['better', 'Improving'], ['normal', 'As usual']]);
     [].forEach.call(seg.children, function (b) { var on = b.dataset.group === state.group; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
   }
@@ -88,6 +95,6 @@
   roster.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.target.closest('[data-clear]')) act(e); });
   $('q').value = state.q;
   render();
-  U.keepPlace(function () { return state; });
+  U.keepPlace(function () { return Object.assign({ load: load }, state); });
   U.settle(place);
 })();

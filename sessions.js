@@ -57,38 +57,60 @@
     if (all) return;
     $('kpis').className = St.has(cur) ? 'po' : 'kpis';
     if (St.has(cur)) { $('kpis').innerHTML = physical(L, t); return; }
-    (side || $('kpis')).innerHTML = [
-      { n: F.num(Math.round(avg(L, 'distance'))), label: 'Distance, m', sub: 'per player' },
-      { n: Math.round(avg(L, 'above')), label: 'Above 19.8 km/h, m', sub: 'per player' },
-      { n: Math.round(avg(L, 'ad')), label: 'Accelerations + decelerations', sub: 'per player' },
-      { n: Math.round(avg(L, 'cod')), label: 'Changes of direction', sub: 'per player' },
-      { n: n1(avg(L, 'hi')), label: 'High-intensity cuts', sub: 'per player' },
-      { n: n1(t.m.topSpeed), label: 'Top speed, km/h', sub: t.p.name + ' ' + U.drill(B.DRILL[cur]) }
-    ].map(function (k) { return '<div class="kpi"><div class="kpi-num">' + k.n + '</div><div class="kpi-label">' + k.label + '</div><div class="kpi-sub">' + k.sub + '</div></div>'; }).join('');
+    side.innerHTML = beside(L, t);
   }
-  /* a drill with a story: the same six numbers as three questions. Blue is high-speed running, in the distance and on the speed line */
+  /* beside the video: the distance with its high-speed share in blue, then what the players did and the fastest of them */
+  function beside(L, t) {
+    var far = Math.round(avg(L, 'distance')), fast = Math.round(avg(L, 'above'));
+    var row = function (icon, label, n, sub) { return '<li><i class="ph ph-' + icon + '" aria-hidden="true"></i><span>' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span><b>' + n + '</b></li>'; };
+    return '<div class="td-head"><h4 class="po-q">In this drill</h4><span>Average per player</span></div>' +
+      '<div class="td-far"><p><b>' + F.num(far) + ' m</b>distance</p><div class="td-bar" aria-hidden="true"><i style="flex-grow:' + (far - fast) + '"></i>' + (fast ? '<i class="hi" style="flex-grow:' + fast + '"></i>' : '') + '</div>' +
+        '<div class="td-hs"><i aria-hidden="true"></i>Above 19.8 km/h<span>' + (100 * fast / far).toFixed(1) + '%</span><b>' + F.num(fast) + ' m</b></div></div>' +
+      '<ul class="td-list">' + row('arrows-left-right', 'Accelerations + decelerations', Math.round(avg(L, 'ad'))) + row('arrow-bend-up-right', 'Changes of direction', Math.round(avg(L, 'cod'))) + row('lightning', 'High-intensity cuts', n1(avg(L, 'hi'))) +
+        row('gauge', 'Top speed', n1(t.m.topSpeed) + ' km/h', 'Fastest: ' + t.p.name) + '</ul>';
+  }
+  /* a drill with a story: the same six numbers as three questions. Blue is high-speed running, in the distance and on the speed gauge */
   function physical(L, t) {
-    var far = Math.round(avg(L, 'distance')), fast = Math.round(avg(L, 'above')), share = 100 * fast / far, HS = 19.8, MAX = 40, at = function (v) { return (100 * v / MAX).toFixed(1) + '%'; };
-    var acts = [['Accelerations + decelerations', avg(L, 'ad'), 0], ['Changes of direction', avg(L, 'cod'), 0], ['High-intensity cuts', avg(L, 'hi'), 1]], top = boardTop(Math.max.apply(null, acts.map(function (a) { return a[1]; })));
-    var card = function (q, sub, body, note) { return '<div class="card span-4 po-card"><div><h4 class="po-q">' + q + '</h4><span class="soft">' + sub + '</span></div>' + body + (note ? '<p class="po-note">' + note + '</p>' : '') + '</div>'; };
+    var far = Math.round(avg(L, 'distance')), fast = Math.round(avg(L, 'above')), BLOCKS = 38, blue = fast ? Math.max(1, Math.round(BLOCKS * fast / far)) : 0, HS = 19.8, MAX = 40;     // blue: high-speed share of the distance, to the nearest block
+    var acts = [['Accelerations + decelerations', avg(L, 'ad'), 0, 'arrows-left-right'], ['Changes of direction', avg(L, 'cod'), 0, 'arrow-bend-up-right'], ['High-intensity cuts', avg(L, 'hi'), 1, 'lightning']], top = boardTop(Math.max.apply(null, acts.map(function (a) { return a[1]; })));
+    /* the speed gauge: a half ring from 0 to 40 km/h, grey up to high speed, blue from there to the top speed */
+    var v = t.m.topSpeed, mean = avg(L, 'topSpeed'), R = 75.68, C = 80.84;
+    var pt = function (r, deg) { var x = Math.PI * deg / 180; return (C - r * Math.cos(x)).toFixed(2) + ' ' + (C - r * Math.sin(x)).toFixed(2); }, deg = function (s) { return 180 * Math.min(s, MAX) / MAX; };
+    var arc = function (from, to, cls) { return to > from ? '<path class="' + cls + '" d="M' + pt(R, from) + 'A' + R + ' ' + R + ' 0 0 1 ' + pt(R, to) + '"/>' : ''; };
+    var gauge = '<svg viewBox="0 0 161.68 80.84" aria-hidden="true">' + arc(0, 180, 'rest') + arc(0, deg(Math.min(v, HS)), 'low') + arc(deg(HS) + 2.25, deg(v), 'high') + '<path class="mean" d="M' + pt(67.1, deg(mean)) + 'L' + pt(84.3, deg(mean)) + '"/></svg>';
     return '<div class="sec-head"><h3 class="sec-title">Physical output</h3><span class="soft">' + F.join('Squad averages per player', B.DRILL[cur].min + ' min') + '</span></div><div class="grid">' +
-      card('How far?', 'Average per player', '<div><div class="po-big">' + F.num(far) + ' <small>m</small></div><span class="po-k">Total distance</span></div><div class="po-far"><span class="po-col" aria-hidden="true"><i style="height:' + share.toFixed(1) + '%"></i></span>' +
-        '<span class="po-of"><b>' + F.num(fast) + ' m</b><span>Above ' + HS + ' km/h</span><span>' + share.toFixed(1) + '% of the total</span></span></div>') +
-      card('How many actions?', 'Average per player', '<div class="po-acts">' + acts.map(function (a) { var w = (100 * a[1] / top).toFixed(1) + '%'; return '<div class="po-act"><span>' + a[0] + '</span><b>' + (a[2] ? n1(a[1]) : Math.round(a[1])) + '</b><span class="po-line" aria-hidden="true"><i style="width:' + w + '"></i></span></div>'; }).join('') + '</div>') +
-      card('How fast?', 'Fastest player', '<div><div class="po-big">' + n1(t.m.topSpeed) + ' <small>km/h</small></div><a class="po-who" href="' + U.playerUrl(t.p.id) + '&g=running&s=load"><b>' + t.p.name + '</b><span>' + t.p.pos + '</span></a></div>' +
-        '<div class="po-speed"><div class="po-axis" aria-hidden="true"><span class="zone" style="left:' + at(HS) + '"></span><span class="now" style="left:' + at(t.m.topSpeed) + '"></span></div><div class="po-ticks" aria-hidden="true">' + [0, 10, 20, 30, 40].map(function (v) { return '<i style="left:' + at(v) + '">' + v + '</i>'; }).join('') + '</div></div>', 'High speed from ' + HS + ' km/h') + '</div>';
+      '<div class="card span-4 po-card hf"><div><h4 class="po-q">How far?</h4><span class="hf-sub">Average per player</span></div>' +
+        '<div class="hf-total"><b>' + F.num(far) + '</b> m<span class="hf-sub">Total distance</span></div>' +
+        '<div class="hf-blocks" aria-hidden="true">' + Array.from({ length: BLOCKS }, function (_, i) { return i < BLOCKS - blue ? '<i></i>' : '<i class="hi"></i>'; }).join('') + '</div>' +
+        '<div class="hf-foot"><div><b>' + F.num(far - fast) + ' m</b><span><i></i>Lower speed</span></div><div><b>' + F.num(fast) + ' m</b><span><i class="hi"></i>High speed</span></div></div></div>' +
+      '<div class="card span-4 po-card hf"><div><h4 class="po-q">How many actions?</h4><span class="hf-sub">Average per player</span></div><div class="ha-rows">' +
+        acts.map(function (a) { return '<div class="ha-row"><i class="ph ph-' + a[3] + '" aria-hidden="true"></i><span>' + a[0] + '</span><b>' + (a[2] ? n1(a[1]) : Math.round(a[1])) + '</b><span class="ha-bar" aria-hidden="true"><i style="width:' + (100 * a[1] / top).toFixed(1) + '%"></i></span></div>'; }).join('') + '</div></div>' +
+      '<div class="card span-4 po-card hf"><div><h4 class="po-q">How fast?</h4><span class="hf-sub">Fastest player</span></div>' +
+        '<div class="hv-gauge">' + gauge + '<b>' + n1(v) + '</b><span>km/h</span></div>' +
+        '<div class="hf-foot"><a class="hv-who" href="' + U.playerUrl(t.p.id) + '&g=running&s=load"><b>' + t.p.name + '</b><span>' + t.p.pos + '</span></a><div><b>' + n1(mean) + ' km/h</b><span><i class="hv-mean"></i>Squad average</span></div></div></div></div>';
   }
   function averages(L, t) {
     var dist = avg(L, 'distance'), fast = avg(L, 'above');
     var most = function (k) { return B.drills.reduce(function (m, d) { var f = function (x) { return B.mean(B.players.map(function (p) { var y = B.movement(p, x.id); return y ? y[k] : null; })); }; return f(d) > f(m) ? d : m; }); };
-    var where = ['distance', 'above', 'ad', 'cod', 'hi'].map(most), same = where.every(function (d) { return d === where[0]; });     // one line when a single drill added the most of everything
-    var tail = function (i) { return same ? '' : '<small>most in ' + where[i].name + '</small>'; };
-    var row = function (n, label, i) { return '<div class="av-row"><b>' + n + '</b><span>' + label + tail(i) + '</span></div>'; };
-    return '<h4 class="sub-title">Squad averages</h4><div class="card av-card"><span class="av-k">Distance' + tail(0) + '</span><div class="av-big">' + F.num(Math.round(dist)) + ' m</div><div class="av-of">' + Math.round(fast) + ' m above 19.8 km/h' + tail(1) + '</div>' +
-      '<div class="av-bar" aria-hidden="true"><span style="width:' + (100 * fast / dist).toFixed(1) + '%"></span></div><div class="av-rows">' +
-      row(Math.round(avg(L, 'ad')), 'Accelerations + decelerations', 2) + row(Math.round(avg(L, 'cod')), 'Changes of direction', 3) + row(n1(avg(L, 'hi')), 'High-intensity cuts', 4) + '</div>' +
-      (same ? '<span class="av-most">' + where[0].name + ' added the most to every one of these</span>' : '') + '</div>' +
-      '<div class="card av-card av-peak"><span class="av-k">Session peak speed</span><div class="av-mid">' + val(t.m.topSpeed, 'km/h', 1) + '</div><span class="av-note">' + F.join(t.p.name, t.m.topSpeedIn && t.m.topSpeedIn.name) + '</span></div>';
+    var where = ['distance', 'above', 'ad', 'cod', 'hi'].map(most);
+    var HS = 19.8, MAX = 40, at = function (v) { return (100 * v / MAX).toFixed(1) + '%'; }, top = t.m.topSpeed;
+    /* each card says which drill added the most of its measures, in one line when one drill did; otherwise under each measure */
+    var one = function (ix) { return ix.every(function (i) { return where[i] === where[ix[0]]; }); }, d1 = one([0, 1]), d2 = one([2, 3, 4]);
+    var tail = function (ok, i) { return ok ? '' : '<small>most in ' + where[i].name + '</small>'; };
+    var head = function (title, unit) { return '<div class="av-head"><span class="av-title">' + title + '</span><span class="av-unit">' + unit + '</span></div>'; };
+    var row = function (n, label, i) { return '<div class="av-row"><span>' + label + tail(d2, i) + '</span><b>' + n + '</b></div>'; };
+    return '<h4 class="sub-title">Squad averages</h4>' +
+      '<div class="card av-card">' + head('Distance', 'm') + '<div class="av-pair">' +
+        '<div><span class="av-k av-cap">Total</span><b class="av-n av-key">' + F.num(Math.round(dist)) + ' m<i class="lo" aria-hidden="true"></i></b><span class="av-k">Per player' + tail(d1, 0) + '</span></div>' +
+        '<div class="av-r"><span class="av-s">Above ' + HS + ' km/h</span><b class="av-n av-key"><i aria-hidden="true"></i>' + Math.round(fast) + '</b><span class="av-s">' + (100 * fast / dist).toFixed(1) + '% of total' + tail(d1, 1) + '</span></div></div>' +
+        '<div class="av-bar" aria-hidden="true"><span style="width:' + (100 * fast / dist).toFixed(1) + '%"></span></div>' +
+        (d1 ? '<p class="av-note">' + where[0].name + ' added the most to every one of these</p>' : '') + '</div>' +
+      '<div class="card av-card">' + head('Actions', 'per player') + '<div class="av-rows">' +
+        row(Math.round(avg(L, 'ad')), 'Accelerations + decelerations', 2) + row(Math.round(avg(L, 'cod')), 'Changes of direction', 3) + row(n1(avg(L, 'hi')), 'High-intensity cuts', 4) + '</div>' +
+        (d2 ? '<p class="av-note">' + where[2].name + ' added the most to all three</p>' : '') + '</div>' +
+      '<div class="card av-card av-peak">' + head('Session peak speed', 'km/h') + '<span class="av-k">Fastest player</span><b class="av-n">' + n1(top) + '</b><span class="av-s">' + F.join(t.p.name, t.m.topSpeedIn && t.m.topSpeedIn.name) + '</span>' +
+        '<div class="av-speed" aria-hidden="true"><span class="av-band" style="left:' + at(HS) + ';width:' + (100 * Math.max(0, top - HS) / MAX).toFixed(1) + '%"></span><i class="av-tick" style="left:' + at(HS) + '"></i><i class="av-tick top" style="left:' + at(Math.min(top, MAX)) + '"></i></div>' +
+        '<div class="av-scale" aria-hidden="true"><i class="end">0</i><i class="at" style="left:' + at(HS) + '">' + HS + '</i><i class="at" style="left:' + at(Math.min(top, MAX)) + '">' + n1(top) + '</i>' + (MAX - top > 3 ? '<i class="end r">' + MAX + '</i>' : '') + '</div><p class="av-note av-key"><i aria-hidden="true"></i><span><b>High speed</b>, from ' + HS + ' km/h to the fastest player</span></p></div>';
   }
 
   /* ---- overview: the players who moved from their own normal; choosing one shows the comparison beside the list ---- */
@@ -100,7 +122,7 @@
     $('look').innerHTML = '<div class="nl-list" role="group" aria-label="Players">' + LOOK.map(function (x) {
       var p = x.p, f = x.facts.map(function (c) { return fact(F.join(nameOf(c), c.side && (c.side === 'L' ? 'Left' : 'Right')), num(c, c.normal) + ' → ' + num(c, c.now)); });
       if (p.rtp) f.push(fact('Rehab stage', stageOf(B.weeksOf(p).slice(-1)[0])));
-      return '<button class="card nl-card" type="button" data-look="' + p.id + '" style="--nl:' + HUE[x.status] + '"><span class="nl-top"><b>' + p.name + '</b><span>' + p.code + '</span><span class="nl-pos">' + p.pos + '</span></span><span>' + U.tag(x.status) + '</span><span class="nl-facts">' + f.join('') + '</span></button>';
+      return '<button class="card nl-card" type="button" data-look="' + p.id + '" style="--nl:' + HUE[x.status] + '"><span class="nl-top"><span class="nl-ava" aria-hidden="true">' + p.short + '</span><span class="nl-who"><b>' + p.name + '</b><span class="nl-pos">' + p.pos + '</span></span>' + U.tag(x.status) + '</span><span class="nl-facts">' + f.join('') + '</span></button>';
     }).join('') + '</div><div class="card nl-panel" id="lookPanel" aria-live="polite"></div>';
     $('lookCount').textContent = (B.players.length - LOOK.length) + ' players as usual';
     pickLook(LOOK.some(function (x) { return x.p.id === was.look; }) ? was.look : LOOK[0].p.id);
@@ -120,7 +142,9 @@
       return '<div class="nl-plot"><span class="nl-grid" aria-hidden="true">' + [top, top / 2, 0].map(function (t) { return '<i><em>' + t + '</em></i>'; }).join('') + '</span>' + bar(c.normal, base, '') + bar(c.now, 'Today', 'now') + '</div>';
     };
     var steps = function () {
-      return '<ol class="nl-steps">' + B.weeksOf(p).slice(-4).map(function (w) { return '<li' + (w.i === 0 ? ' class="now"' : '') + '><span>' + stageOf(w) + '</span><em>' + (w.i === 0 ? 'This week' : -w.i + (w.i === -1 ? ' week ago' : ' weeks ago')) + '</em></li>'; }).join('') + '</ol>'; };
+      return '<ol class="nl-steps">' + B.weeksOf(p).slice(-4).map(function (w) {
+        var on = w.i === 0, k = stageOf(w).split(' · ');                            // "On-pitch rehab · Planned cuts 80%": the step leads, the phase it belongs to goes under it
+        return '<li' + (on ? ' class="now" aria-current="step"' : '') + '><i' + (on ? '' : ' class="ph ph-check"') + ' aria-hidden="true"></i><span><b>' + (k[1] || k[0]) + '</b>' + (k[1] ? '<small>' + k[0] + '</small>' : '') + '</span><em>' + (on ? 'This week' : -w.i + (w.i === -1 ? ' week ago' : ' weeks ago')) + '</em></li>'; }).join('') + '</ol>'; };
     var P = $('lookPanel'); P.style.setProperty('--nl', HUE[x.status]);
     P.innerHTML = '<div class="nl-head"><div><span class="nl-name">' + p.name + '</span><span class="nl-sub">' + F.join(p.pos, p.rtp ? 'Compared with before the injury' : 'Compared with usual') + '</span></div>' + U.tag(x.status) + '</div><div class="nl-tiles">' +
       x.facts.map(function (c) { return tile(nameOf(c), F.join(c.side ? (c.side === 'L' ? 'Left leg' : 'Right leg') : c.t.where, short(c) ? null : c.t.unit), bars(c)); }).join('') + (p.rtp ? tile('Rehab stage', 'Last 4 weeks', steps()) : '') + '</div>' +
@@ -147,9 +171,10 @@
     function ticks(lo, hi) { var h = [0.5, 1, 2, 4, 5, 8, 10, 15, 20, 25, 50, 100].filter(function (s) { return Math.floor(lo / s) * s + 2 * s >= hi; })[0], a = Math.floor(lo / h) * h; return [a, a + h, a + 2 * h]; }
     function card(label, unit, l, r) {
       var T = ticks(l.x, r.x), at = function (x) { return (100 * (x - T[0]) / (T[2] - T[0])).toFixed(1) + '%'; }, num = function (x) { return F.num(x, { dp: x % 1 ? 1 : 0 }).replace('-', '−'); };
-      var end = function (e, c) { return '<a class="rg-end' + c + '" href="' + e.href + '"><span class="rg-word">' + e.word + '</span><b>' + e.n + '</b><span class="rg-who">' + (all ? F.join(e.p.name, e.p.pos) : e.p.name + '<span>' + e.p.pos + '</span>') + '</span></a>'; };
-      return '<div class="card ' + (all ? 'span-12' : 'span-4') + ' rg"><div class="rg-head"><span class="row-title">' + label + '</span><span class="soft">' + unit + '</span></div><div class="rg-ends">' + end(l, '') + end(r, ' r') + '</div>' +
-        '<div class="rg-line" aria-hidden="true"><span style="left:' + at(l.x) + ';right:calc(100% - ' + at(r.x) + ')"></span></div><div class="rg-ticks" aria-hidden="true">' + T.map(function (x) { return '<i>' + num(x) + '</i>'; }).join('') + '</div>' +
+      var who = function (e) { return F.join(e.p.name, e.p.pos); };
+      var end = function (e, c, o) { return '<a class="rg-end' + c + (who(e).length < who(o).length ? ' keep' : '') + '" href="' + e.href + '"><span class="rg-word"><i class="rg-mk' + (c ? ' fill' : '') + '" aria-hidden="true"></i>' + e.word + '</span><b>' + e.n + '</b><span class="rg-who" title="' + who(e) + '">' + who(e) + '</span></a>'; };
+      return '<div class="card ' + (all ? 'span-12' : 'span-4') + ' rg"><div class="rg-head"><span class="row-title">' + label + '</span><span class="pill outline">' + unit + '</span></div><div class="rg-ends">' + end(l, '', r) + end(r, ' r', l) + '</div>' +
+        '<div class="rg-line" aria-hidden="true"><span style="left:' + at(l.x) + ';right:calc(100% - ' + at(r.x) + ')"></span><i class="rg-mk" style="left:' + at(l.x) + '"></i><i class="rg-mk fill" style="left:' + at(r.x) + '"></i></div><div class="rg-ticks" aria-hidden="true">' + T.map(function (x) { return '<i>' + num(x) + '</i>'; }).join('') + '</div>' +
         (l.foot || r.foot ? '<div class="rg-foot"><span>' + (l.foot || '') + '</span><span>' + (r.foot || '') + '</span></div>' : '') + '</div>';
     }
     var html = measure('Top speed', 'km/h', function (r) { return r.m.topSpeed; }, function (r) { var d = here(r, 'topSpeed'), e = Fd.runRep(r.p, d); return { n: n1(r.m.topSpeed), foot: what(d, e), href: rep(r.p, 'running', e, 'top_speed') }; }) +
@@ -236,7 +261,7 @@
       var G = R.filter(function (r) { return r.p.role === k; }).sort(function (a, b) { return (has(b.v) ? Math.abs(b.v) : -1) - (has(a.v) ? Math.abs(a.v) : -1) || a.p.code.localeCompare(b.p.code); });
       return '<div class="card span-4 pb"><div class="pb-head"><span class="row-title">' + B.roles[k] + 's</span><span class="soft">' + G.length + (G.length === 1 ? ' player' : ' players') + '</span></div>' + G.map(function (r) {
         var st = B.statusOf(r.p), on = has(r.v);
-        return '<a class="pb-row' + (st === 'outside' ? ' flag' : '') + '" href="' + playerLink(r.p) + '"><span class="pb-name">' + r.p.name + '</span><b>' + (on ? text(r) : F.MISSING) + '</b><span class="pb-sub">' + r.p.pos.replace(', playing ', ' · ') + status(st) + '</span>' +
+        return '<a class="pb-row' + (st === 'outside' ? ' flag' : '') + '" href="' + playerLink(r.p) + '"><span class="pb-name">' + r.p.name + '</span><b' + (on ? '>' + text(r) : ' class="none">' + F.MISSING) + '</b><span class="pb-sub">' + r.p.pos.replace(', playing ', ' · ') + status(st) + '</span>' +
           (on ? '<span class="pb-bar" aria-hidden="true"><i style="width:' + at(r.v) + '"></i>' + (has(r.n) ? '<u style="left:' + at(r.n) + '"></u>' : '') + '</span>' : '<span class="pb-none">' + (show === 'load' && !r.p.gps ? 'No load data · ' + r.m.min + ' min' : 'Not measured') + '</span>') + '</a>';
       }).join('') + '</div>';
     }).join('');
@@ -292,9 +317,11 @@
   var St = window.BioStory, story = St.bind($('storyVideo')), kneePick = St.bindKnee($('storyChange'), function () { return cur; }); kneePick.set(was.knee);
   function renderStory() {
     var on = St.has(cur), all = cur === 'all'; ['storySetup', 'storyEffort'].forEach(function (id) { $(id).hidden = !on; }); $('storyVideo').hidden = all;
-    $('storySetup').innerHTML = on ? St.setup(cur) : ''; $('storyVideo').innerHTML = all ? '' : St.video(cur) + (on ? '' : '<div class="card span-4 stack"><span class="eyebrow">In this drill</span><div class="kpis kpis-2x2" id="kpiSide"></div></div>'); St.mount($('storyVideo')); $('storyEffort').innerHTML = on ? St.effort(cur) : ''; $('storyChange').hidden = !on; $('storyChange').innerHTML = on ? St.change(cur) : ''; if (on) story.reset();
+    $('storySetup').innerHTML = on ? St.setup(cur) : ''; $('storyVideo').innerHTML = all ? '' : St.video(cur) + (on ? '' : '<div class="card span-4 td-card" id="kpiSide"></div>'); St.mount($('storyVideo')); $('storyEffort').innerHTML = on ? St.effort(cur) : ''; $('storyChange').hidden = !on; $('storyChange').innerHTML = on ? St.change(cur) : ''; if (on) story.reset();
   }
-  function render() { renderSeg(); renderStory(); renderKpis(); renderHighs(); renderSquad(); }
+  function renderWhere() { var h = window.BioAtlas.heat(cur); $('wherePart').innerHTML = h; $('wherePart').hidden = !h; }
+  var hasBest = window.BioAtlas.best($('bestChart'));
+  function render() { renderSeg(); renderStory(); renderKpis(); renderHighs(); $('bestPart').hidden = cur !== 'all' || !hasBest; renderWhere(); renderSquad(); }
   function keep() { var q = (cur === 'all' ? '' : '&drill=' + cur) + (show === 'load' ? '' : '&show=' + show); history.replaceState(null, '', 'index.html' + (q ? '?' + q.slice(1) : '')); }
   /* the view, the position and, where the new drill has that column too, the sorting all stay as they were */
   function choose(id) {
@@ -343,7 +370,7 @@
   function go(e) { var b = e.target.closest('[data-open]'); if (b) { if (e.type === 'click') toggle(b.dataset.open); return; } var tr = e.target.closest('tr[data-href]'); if (tr) location.href = tr.dataset.href; }
   $('squadBody').addEventListener('click', go);
   $('squadBody').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(e); });
-  $('sessionLine').innerHTML = U.sessionCard(B.drills, S.minutes + ' min of drills, ' + (S.elapsed - S.minutes) + ' min of breaks'); renderDrills(); renderLook(); render();
+  $('sessionLine').innerHTML = U.sessionCard(B.drills); renderDrills(); renderLook(); render();
   if (St.has(cur) && was.moment !== null && was.moment !== undefined) story.show(was.moment);
   U.keepPlace(function () { return { role: role, sort: sort, moment: St.has(cur) ? story.current() : null, look: look, view: view, meas: meas, opened: opened, knee: kneePick.current() }; });
   U.settle(place);

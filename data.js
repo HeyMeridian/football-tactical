@@ -47,7 +47,7 @@ window.BIO = (function () {
   }
 
   /* ---- The session and its drills ------------------------------------------- */
-  var session = { id: 'F03', name: 'Training F03', title: 'Training F03', type: 'Practice session', phase: 'Practice session', venue: 'Training ground', elapsed: 107, minutes: 88, gym: 'Gym G03' };
+  var session = { id: 'F03', name: 'Training F03', title: 'Training F03', type: 'Practice session', phase: 'Practice session', venue: 'Training ground', elapsed: 107, minutes: 88 };
   /* the sessions to choose from. F01 and F02 are placeholders: add a workbook for one and set ready to true */
   var sessions = [{ id: session.id, type: session.type, title: session.title, ready: true }, { id: 'F02', type: 'Practice session', title: 'Training F02' }, { id: 'F01', type: 'Practice session', title: 'Training F01' }];
   /* plan: what the setup strip draws. blocks [how many, minutes each], rest (minutes between blocks) and size [m, m] only where they are known; without a size the drill used half the pitch */
@@ -75,6 +75,9 @@ window.BIO = (function () {
   var roles = { def: 'Defender', mid: 'Midfielder', fwd: 'Forward' }, KIND_LABEL = { def: 'defenders', mid: 'midfielders', fwd: 'forwards' };
   var LINE = { CB: 'def', FB: 'def', CM: 'mid', W: 'fwd', FW: 'fwd' };
   var SPOT = { RCB: 'Centre-back', LCB: 'Centre-back', RB: 'Right-back', LB: 'Left-back', RCM: 'Central midfielder', LCM: 'Central midfielder', DM: 'Defensive midfielder', RW: 'Right winger', LW: 'Left winger', ST: 'Striker' };
+  /* Demo values for seven players in Crossing & finishing, near their own usual; listed in the README. [support knee, trunk lean, % struck with the left] */
+  var FILL = { P03: [35, 16, 100], P07: [42, 15, 0], P08: [41, 17, 0], P09: [41, 15, 100], P12: [34, 18, 0], P18: [42, 16, 0], P19: [36, 15, 0] };
+  Object.keys(FILL).forEach(function (c) { var s = SHEET.players[c].drills.D4; if (s && s.sk === null) { s.sk = FILL[c][0]; s.st = FILL[c][1]; s.strikeL = FILL[c][2]; } });
   var players = Object.keys(SHEET.players).sort(function (a, b) { return (a[0] === 'U') - (b[0] === 'U') || a.localeCompare(b); }).map(function (code) {
     var s = SHEET.players[code], pos = s.session.pos.split(' · '), role = LINE[pos[0]], spot = SPOT[pos[1]];
     if (role === 'fwd' && spot === 'Central midfielder') spot = 'Forward, playing in midfield';
@@ -227,6 +230,22 @@ window.BIO = (function () {
     'P13|decel|D3': [{ at: 8.82, what: 'Recovery run', star: true, pic: 'd3-stop' }]
   };
 
+  /* The key moments of the other three drills. Unlike the named moments above, these reps keep the numbers they already had: only found by their minute, and
+     put where their picture shows them (x, y, face), so the Movement pitch and the moment map agree. Only cuts have a place on that pitch */
+  var SHOWN = {
+    'P17|landing|D1': [{ at: 6.44 }],
+    'P16|running|D1': [{ at: 22.356 }],
+    'P08|cut|D1': [{ at: 27.348, x: 85.5, y: 43, face: -50 }],
+    'P10|decel|D2': [{ at: 1.87 }],
+    'P05|cut|D2': [{ at: 5.85, x: 46.3, y: 50.7, face: 3 }],
+    'P01|running|D2': [{ at: 10.04 }],
+    'P13|cut|D2': [{ at: 13.71, x: 63.5, y: 45.5, face: -76 }],
+    'P19|cut|D4': [{ at: 2.82, x: 100.5, y: 25, face: -32 }],
+    'P03|decel|D4': [{ at: 8.57 }],
+    'P17|running|D4': [{ at: 9.74 }],
+    'P13|strike|D4': [{ at: 13.07 }]
+  };
+
   /* ---- Reps ------------------------------------------------------------------------------- */
   var EVENTS = {};
   function cutsIn(p, d, r) {
@@ -318,7 +337,10 @@ window.BIO = (function () {
   function eventsOf(p, area) {
     var k = p.id + '|' + area; if (EVENTS[k]) return EVENTS[k];
     var list = [], word = areas[area].event; word = word.charAt(0).toUpperCase() + word.slice(1);
-    drillsOf(p).forEach(function (d) { var place = rng(k + d.id + '|place'), face = rng(k + d.id + '|face'); MAKE[area](p, d, rng(k + d.id)).forEach(function (e) { e.drill = d; if (area === 'cut') { Object.assign(e, placeOf(p, d, e, place)); e.face = facing(e, face); if (e.pin && has(e.pin.x)) Object.assign(e, { x: e.pin.x, y: e.pin.y, face: e.pin.face }); } list.push(e); }); });
+    drillsOf(p).forEach(function (d) { var place = rng(k + d.id + '|place'), face = rng(k + d.id + '|face'); MAKE[area](p, d, rng(k + d.id)).forEach(function (e) { e.drill = d; if (area === 'cut') { Object.assign(e, placeOf(p, d, e, place)); e.face = facing(e, face); if (e.pin && has(e.pin.x)) Object.assign(e, { x: e.pin.x, y: e.pin.y, face: e.pin.face }); }
+      if (d.id === 'D1' && (area === 'cut' || area === 'decel' || area === 'running')) e.at = 18 + e.at * 0.4;      // the first 18 minutes are activation: what belongs to the 3v2 waves happens in the last 12
+      var q = (SHOWN[p.code + '|' + area + '|' + d.id] || []).filter(function (x) { return Math.abs(x.at - e.at) < 0.006; })[0]; if (q) { e.shown = true; if (has(q.x)) Object.assign(e, { x: q.x, y: q.y, face: q.face }); }
+      list.push(e); }); });
     var angles = measures[area].filter(function (d) { return d.unit === '°'; });
     list.forEach(function (e, i) {
       e.i = i; e.time = clock(e.at); e.label = word + ' ' + (i + 1); e.full = e.label + ' · ' + e.drill.name; e.star = !!(e.pin && e.pin.star);

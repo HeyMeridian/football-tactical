@@ -9,22 +9,23 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="corners.css?v=126">
-<link rel="stylesheet" href="app.css?v=126">
+<link rel="stylesheet" href="corners.css?v=287">
+<link rel="stylesheet" href="app.css?v=287">
 <script src="design-system/format.js"></script>
 <script src="design-system/dropdown.js"></script>
 <script src="design-system/overlay.js"></script>
 <script src="design-system/table.js"></script>
 <script src="design-system/toast.js"></script>
-<script src="demo-data.js?v=126"></script>
-<script src="data.js?v=126"></script>
-<script src="common.js?v=126"></script>
-<script src="moments.js?v=126"></script>
-<script src="stills.js?v=126"></script>
-<script src="clips.js?v=126"></script>
-<script src="charts.js?v=126"></script>
-<script src="findings.js?v=126"></script>
-<script src="attention.js?v=126"></script>
+<script src="demo-data.js?v=287"></script>
+<script src="data.js?v=287"></script>
+<script src="common.js?v=287"></script>
+<script src="moments.js?v=287"></script>
+<script src="stills.js?v=287"></script>
+<script src="clips.js?v=287"></script>
+<script src="charts.js?v=287"></script>
+<script src="atlas.js?v=287"></script>
+<script src="findings.js?v=287"></script>
+<script src="attention.js?v=287"></script>
 </head>
 <body>
 <div class="app">
@@ -54,6 +55,21 @@
       <div class="grid" id="look"></div>
     </section>
 
+    <!-- the squad as a whole: is its load going up or down (atlas.js) -->
+    <section class="page-section" id="weeksSec">
+      <div class="sec-head"><h2 class="sec-title">Squad load over 8 weeks</h2><span class="soft" id="weeksNote"></span><span class="soft ot-key"><i class="tr-nkey"></i><b>Dashed line = usual</b></span></div>
+      <div class="grid" id="weeksChart"></div>
+    </section>
+
+    <!-- the squad side by side: load against each player's own usual, and pace against high-speed running (atlas.js) -->
+    <section class="page-section" id="compareSec">
+      <div class="sec-head"><h2 class="sec-title">How the squad compares</h2><span class="soft">Whole session · players with load data</span></div>
+      <div class="grid">
+        <div class="card span-7 at-card"><div class="at-head"><div><h3 class="sub-title">Load against usual</h3><span class="soft">Each player against their own average</span></div><span id="loadPick"></span></div><div class="at-body" id="usualChart"></div></div>
+        <div class="card span-5 at-card"><div class="at-head"><div><h3 class="sub-title">Pace and high-speed running</h3><span class="soft">Further right: more ground. Higher up: more of it at high speed</span></div></div><div class="at-body" id="scatterChart"></div></div>
+      </div>
+    </section>
+
     <section class="page-section">
       <div class="sec-head"><h2 class="sec-title">The squad</h2><span class="soft">Whole session</span></div>
       <div class="filter-bar">
@@ -65,6 +81,6 @@
     </section>
   </main>
 </div>
-<script src="players.js?v=126"></script>
+<script src="players.js?v=287"></script>
 </body>
 </html>
